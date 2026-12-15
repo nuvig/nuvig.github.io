@@ -268,6 +268,78 @@
     #packet .fine { color: #5b4f38; opacity: .85; }
     #packet .down { color: #5b4f38; }
 
+    /* — Cheesy bread — */
+    #cheese {
+      background: linear-gradient(180deg, #f6b93b, #d9772b);
+      color: #3a1c08;
+      position: relative; overflow: hidden;
+    }
+    #cheese .table {
+      width: min(340px, 86vw); height: 130px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: relative;
+    }
+    #cheese .face { font-size: 72px; line-height: 1; }
+    #cheese .face.no { animation: nope .5s ease-in-out 2; }
+    @keyframes nope {
+      0%, 100% { transform: translateX(0) rotate(0); }
+      25% { transform: translateX(-8px) rotate(-12deg); }
+      75% { transform: translateX(8px) rotate(12deg); }
+    }
+    #cheese .bread {
+      position: absolute; left: 50%; top: 50%;
+      width: 108px; height: 60px; margin: -30px 0 0 -54px;
+      border-radius: 30px 30px 14px 14px;
+      background:
+        radial-gradient(circle at 24% 34%, #c9702a 0 5px, transparent 6px),
+        radial-gradient(circle at 58% 24%, #c9702a 0 6px, transparent 7px),
+        radial-gradient(circle at 80% 42%, #c9702a 0 4px, transparent 5px),
+        linear-gradient(180deg, #ffe9a3 0 52%, #c98a45 53%, #a9692c);
+      box-shadow: 0 8px 18px rgba(80, 35, 5, .35);
+    }
+    #cheese .bread i {                 /* cheese drips */
+      position: absolute; top: 28px; width: 12px; border-radius: 0 0 8px 8px;
+      background: #ffe9a3;
+    }
+    #cheese .bread i:nth-child(1) { left: 16px; height: 22px; }
+    #cheese .bread i:nth-child(2) { left: 46px; height: 38px; }
+    #cheese .bread i:nth-child(3) { left: 78px; height: 16px; }
+    #cheese .bread.offer { animation: offer 1.1s ease-in-out; }
+    @keyframes offer {                 /* slides to her, comes straight back to him */
+      0%   { transform: none; }
+      40%  { transform: translateX(62px); }
+      50%  { transform: translateX(62px); }
+      75%  { transform: translateX(-84px) rotate(-380deg); }
+      100% { transform: rotate(-360deg); }
+    }
+    #cheese h2 {
+      margin: 30px 0 0;
+      font-size: clamp(36px, 9vw, 84px);
+      font-weight: 900; line-height: 1; letter-spacing: -1px;
+    }
+    #cheese sup { color: #8f1d0c; }
+    #cheese .rule { margin: 18px 0 0; font-size: clamp(16px, 3vw, 22px); }
+    #cheese .rule b { color: #8f1d0c; }
+    #cheese .meter { margin: 28px 0 0; width: min(320px, 84vw); font-size: 15px; text-align: left; }
+    #cheese .meter div { display: flex; justify-content: space-between; align-items: baseline; }
+    #cheese .meter b { font-size: 28px; color: #8f1d0c; font-variant-numeric: tabular-nums; }
+    #cheese .bar { display: block; height: 14px; margin-top: 4px; border-radius: 999px; background: rgba(58, 28, 8, .22); overflow: hidden; }
+    #cheese .bar i { display: block; height: 100%; width: 90%; border-radius: 999px; background: #8f1d0c; transition: width .4s; }
+    #cheese .slice {
+      margin-top: 28px;
+      font: inherit; font-size: 16px;
+      color: #3a1c08;
+      background: #ffe9a3;
+      border: 1px solid #3a1c08;
+      border-radius: 999px;
+      padding: 10px 22px;
+      cursor: pointer;
+    }
+    #cheese .slice:hover { border-color: #8f1d0c; color: #8f1d0c; }
+    #cheese #chout { margin: 14px 0 0; min-height: 1.5em; font-size: 18px; color: #6d1507; font-weight: 700; }
+    #cheese .fine { color: #3a1c08; opacity: .9; }
+    #cheese .down { color: #3a1c08; }
+
     /* Floating ™ field. */
     #tm { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
     #tm span {
@@ -338,6 +410,24 @@
     <button class="hand" id="hand">hand her a packet™</button>
     <p id="pkout"></p>
     <p class="fine">This website™ is a packet™. Some Kristinas™ don’t learn like that™. Face to face™ → not included.</p>
+    <a class="down" href="#cheese">also ↓</a>
+  </section>
+
+  <section id="cheese">
+    <div class="table" aria-hidden="true">
+      <span class="face">😋</span>
+      <div class="bread" id="bread"><i></i><i></i><i></i></div>
+      <span class="face" id="herface">😒</span>
+    </div>
+    <h2>Cheesy bread<sup>™</sup>.<br>She despises it<sup>™</sup>.</h2>
+    <p class="rule">him™ → <b>likes it</b> · her™ → <b>:C</b></p>
+    <div class="meter">
+      <div><span>despise™ level</span><b id="hate">90%</b></div>
+      <span class="bar"><i id="hatebar"></i></span>
+    </div>
+    <button class="slice" id="slice">offer her a slice™</button>
+    <p id="chout" aria-live="polite"></p>
+    <p class="fine">Cheesy Bread™ → Trader Joe’s. Trader Joe’s is a trademark of someone else; the despising™ is hers.</p>
     <a class="down" href="#chill">walk out ↑</a>
   </section>
 
@@ -420,6 +510,28 @@
       sh.style.setProperty('--r', (Math.random() * 16 - 8).toFixed(1) + 'deg');
       pile.appendChild(sh);
       if (pile.children.length > 9) pile.removeChild(pile.firstChild);
+      for (let k = 0; k < 6; k++) spawnTM(true);
+    };
+
+    // Cheesy bread: every offer comes straight back and the despise level climbs past 100%.
+    const bread = document.getElementById('bread');
+    const herface = document.getElementById('herface');
+    const hate = document.getElementById('hate');
+    const hatebar = document.getElementById('hatebar');
+    const chout = document.getElementById('chout');
+    const chAnswers = ['no™', 'despised™', 'it’s so good though™', 'she said no™ :C', 'more for him™',
+      'one bite™ → no™', 'it has cheese™ → she knows™', 'still despised™', ':C™'];
+    const faces = ['😒', '😠', '😖', '🤢', '😡'];
+    let hl = 90, ca = 0;
+    document.getElementById('slice').onclick = () => {
+      hl += 10;
+      hate.textContent = hl + '%';
+      hatebar.style.width = Math.min(100, hl) + '%';
+      herface.textContent = faces[Math.min(faces.length - 1, ca + 1)];
+      chout.textContent = chAnswers[ca++ % chAnswers.length];
+      for (const [el, c] of [[bread, 'offer'], [herface, 'no']]) {
+        el.classList.remove(c); void el.offsetWidth; el.classList.add(c);
+      }
       for (let k = 0; k < 6; k++) spawnTM(true);
     };
   </script>

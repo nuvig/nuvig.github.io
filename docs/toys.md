@@ -89,7 +89,9 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   "another breadstick" button that bumps his count and the plate. A fourth (`#packet`) riffs
   on the 2013 "friggin' packet, yo" classroom video: ruled-paper background, a pile of stapled CSS
   packets, a packets-handed-out / hearts-touched tally (the latter stays 0), a "hand her a packet"
-  button, and a "walk out" link back to the top. `#tm` sits at `z-index: 2` (pointer-events
+  button. A fifth (`#cheese`) is Trader Joe's cheesy bread, which he likes and she despises: "offer her
+  a slice" slides the bread to her, it comes straight back, and the despise meter climbs past 100%;
+  the "walk out" link back to the top lives here. `#tm` sits at `z-index: 2` (pointer-events
   none) so the ™ field shows over the coloured sections. Self-contained;
   **unlinked and `noindex`**.
 - `design.html` + `css/design.css` + `js/design.js` — Design Specimens (2026-11-06): a design
