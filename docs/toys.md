@@ -93,7 +93,9 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   a slice" slides the bread to her, it comes straight back, and the despise meter climbs past 100%.
   A sixth (`#road`) riffs on the 2025 Crewe Tractor pond video (catchphrases only; the man filmed is
   deliberately not named): an SVG pond where each "it's state property" claim flips the sign back to
-  PRIVATE and rolls the truck closer until the angler leaves. The last section carries the
+  PRIVATE and rolls the truck closer until the angler leaves. A seventh (`#fn`) is "come back from
+  studying, it's time for Fortnite": a 3/4 squad whose fourth slot is her, studying; the button steps
+  a five-state loop (one more page → ready → battle bus → victory royale → back to studying). The last section carries the
   "walk out" link back to the top. `#tm` sits at `z-index: 2` (pointer-events
   none) so the ™ field shows over the coloured sections. Self-contained;
   **unlinked and `noindex`**.

@@ -383,6 +383,58 @@
     #road .fine { margin-top: 10px; color: #16240c; opacity: .8; }
     #road .down { margin-top: 24px; color: #f7f5ea; }
 
+    /* — Fortnite — */
+    #fn {
+      background: radial-gradient(ellipse at 50% 0%, #4fc3ff 0, #2a5bd7 35%, #3b1d8f 75%, #1c0f4a);
+      color: #fff;
+      position: relative; overflow: hidden;
+    }
+    #fn .sky { position: relative; width: 100vw; height: 92px; margin-bottom: 14px; pointer-events: none; }
+    #fn .bus { top: 0; }
+    #fn .bus { position: absolute; left: -140px; font-size: 54px; line-height: 1; display: flex; flex-direction: column; align-items: center; }
+    #fn .bus.fly { animation: bus 2.6s linear; }
+    @keyframes bus { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 280px)); } }
+    #fn .squad { display: flex; gap: 10px; }
+    #fn .slot {
+      width: 70px; padding: 10px 0 8px; border-radius: 10px;
+      background: rgba(10, 5, 40, .45); border: 2px solid rgba(255, 255, 255, .25);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    }
+    #fn .slot span { font-size: 30px; line-height: 1; }
+    #fn .slot.ready { border-color: #ffe14d; }
+    #fn .slot.ready em { color: #ffe14d; }
+    #fn .slot em { font-style: normal; color: rgba(255, 255, 255, .6); }
+    #fn #kslot { transition: transform .25s; }
+    #fn #kslot.pop { transform: scale(1.15); }
+    #fn h2 {
+      margin: 32px 0 0;
+      font-family: Impact, 'Arial Black', sans-serif; font-weight: 400; font-style: italic;
+      font-size: clamp(34px, 8.5vw, 76px); line-height: 1; letter-spacing: 0; text-transform: uppercase;
+      text-shadow: 0 4px 0 #1c0f4a;
+    }
+    #fn h2 em { color: #ffe14d; font-style: inherit; }
+    #fn sup { color: #ffe14d; }
+    #fn .rule { margin: 18px 0 0; font-size: clamp(16px, 3vw, 22px); color: #d9d2ff; }
+    #fn .rule b { color: #ffe14d; }
+    #fn .tally { margin: 24px 0 0; display: grid; grid-template-columns: auto auto; gap: 6px 22px; font-size: 15px; color: #d9d2ff; text-align: left; align-items: center; }
+    #fn .tally b { font-size: 28px; color: #ffe14d; font-variant-numeric: tabular-nums; }
+    #fn .drop {
+      margin-top: 26px;
+      font: inherit; font-size: 17px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+      color: #1c0f4a; background: #ffe14d;
+      border: 0; border-radius: 8px; transform: skewX(-8deg);
+      padding: 12px 26px; cursor: pointer;
+      box-shadow: 0 4px 0 #b59a00;
+    }
+    #fn .drop:hover { background: #fff07a; }
+    #fn .drop:active { transform: skewX(-8deg) translateY(3px); box-shadow: 0 1px 0 #b59a00; }
+    #fn #fnout { margin: 14px 0 0; min-height: 1.5em; font-size: 20px; color: #ffe14d; font-weight: 800; }
+    #fn #fnout.win { font-family: Impact, 'Arial Black', sans-serif; font-style: italic; font-weight: 400; font-size: 34px; animation: win .6s ease-out; }
+    @keyframes win { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
+    #fn .fine { color: #d9d2ff; }
+    #fn .down { color: #d9d2ff; }
+
     /* Floating ™ field. */
     #tm { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
     #tm span {
@@ -515,6 +567,26 @@
       <p id="rdout" aria-live="polite"></p>
       <p class="fine">Trey Taylor™, Crewe Tractor™ → Crewe, VA. Both belong to someone else. So does the pond™.</p>
     </div>
+    <a class="down" href="#fn">also ↓</a>
+  </section>
+
+  <section id="fn">
+    <div class="sky" aria-hidden="true"><div class="bus" id="bus"><span style="font-size:30px">🎈</span>🚌</div></div>
+    <div class="squad" aria-hidden="true">
+      <div class="slot ready"><span>🎮</span><em>ready</em></div>
+      <div class="slot ready"><span>🎮</span><em>ready</em></div>
+      <div class="slot ready"><span>🎮</span><em>ready</em></div>
+      <div class="slot" id="kslot"><span id="kicon">📚</span><em id="ktag">studying</em></div>
+    </div>
+    <h2>Kristina<sup>™</sup>, come back<br>from studying<sup>™</sup>.<br><em>It’s time for Fortnite<sup>™</sup>.</em></h2>
+    <p class="rule">studying™ → <b>paused</b> · Fortnite™ → <b>now</b></p>
+    <div class="tally">
+      <span>squad™</span><b id="sq">3/4</b>
+      <span>victory royales™</span><b id="wins">0</b>
+    </div>
+    <button class="drop" id="drop">it’s time for Fortnite™</button>
+    <p id="fnout" aria-live="polite"></p>
+    <p class="fine">Fortnite™ → someone else’s. Studying™ → hers. Squad™ → waiting.</p>
     <a class="down" href="#chill">walk out ↑</a>
   </section>
 
@@ -648,6 +720,37 @@
         sign.classList.remove('whack'); void sign.getBoundingClientRect(); sign.classList.add('whack');
       }, 450);
       for (let k = 0; k < 6; k++) spawnTM(true);
+    };
+
+    // Fortnite: a five-step loop. Studying → one more page → ready → bus → victory royale → back to studying.
+    const kslot = document.getElementById('kslot');
+    const kicon = document.getElementById('kicon');
+    const ktag = document.getElementById('ktag');
+    const sq = document.getElementById('sq');
+    const wins = document.getElementById('wins');
+    const fnout = document.getElementById('fnout');
+    const bus = document.getElementById('bus');
+    const fnSteps = [
+      ['ok go study™', '📚', 'studying', false],
+      ['one more page™', '📚', 'studying', false],
+      ['book™ → closed', '🎮', 'ready', true],
+      ['bus™ is leaving', '🪂', 'dropping', true],
+      ['VICTORY ROYALE™', '👑', '#1', true],
+    ];
+    let fs = 0, wn = 0;
+    document.getElementById('drop').onclick = () => {
+      fs = (fs + 1) % fnSteps.length;
+      const [msg, icon, tag, ready] = fnSteps[fs];
+      fnout.textContent = msg;
+      fnout.classList.toggle('win', fs === 4);
+      kicon.textContent = icon;
+      ktag.textContent = tag;
+      kslot.classList.toggle('ready', ready);
+      sq.textContent = ready ? '4/4' : '3/4';
+      if (fs === 3) { bus.classList.remove('fly'); void bus.offsetWidth; bus.classList.add('fly'); }
+      if (fs === 4) wins.textContent = ++wn;
+      kslot.classList.add('pop'); setTimeout(() => kslot.classList.remove('pop'), 250);
+      for (let k = 0; k < (fs === 4 ? 14 : 6); k++) spawnTM(true);
     };
   </script>
 </body>
