@@ -108,8 +108,11 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   off-repo** by a stdlib script from his ForeFlight CSV export: the CSV and the script hold full
   names, emails and phone numbers, so neither is committed; remarks reach the page with names cut
   to initials and contact info stripped. Tracks: his tails matched by takeoff/landing time against
-  the `traffic-data` archive (from 2026-07-05; 60 nm radius, so long cross-countries clip). Earlier
-  flights draw as dashed logbook routes until ForeFlight track logs (KML/GPX/CSV) fill them in.
+  the `traffic-data` archive (from 2026-07-05; 60 nm radius, so long cross-countries clip), and his
+  ForeFlight track logs (bulk-exported by a console script kept with the build: list
+  `/tracklogs/api/tracklogs/?page=N`, files `/tracklogs/export/<uuid>/csv`), which win over ADS-B
+  when they cover the flight. Each track carries `src` (`ff`/`adsb`); untracked flights draw as
+  dashed logbook routes.
 - `design.html` + `css/design.css` + `js/design.js` — Design Specimens (2026-11-06): a design
   showcase, not an aviation tool. Hero is a split-flap departures board (one WAAPI half-turn per
   flap, per-column drums — digits-only for the row numbers and clock so they don't crawl through
