@@ -678,7 +678,7 @@ function selectFlight(i, fly) {
     let mx = 0; for (let k = 0; k < f.g.n; k++) mx = Math.max(mx, f.g.a[k]);
     kv.push(`max <b>${fmt0(mx * 100)} ft</b>`);
     if (f.len) kv.push(`tracked <b>${fmt0(f.len)} nm</b>`);
-    src = `<span class="badge">ADS-B</span>` + (f.clip ? ' <span class="badge rt" title="archive covers 60 nm around KANP">clipped at 60 nm</span>' : '');
+    src = `<span class="badge">${f.src === 'ff' ? 'ForeFlight' : 'ADS-B'}</span>` + (f.clip ? ' <span class="badge rt" title="archive covers 60 nm around KANP">clipped at 60 nm</span>' : '');
   } else if (f.kind === 'rt' || f.kind === 'dot') src = `<span class="badge rt">logbook route</span>`;
   const ms = MS.filter(m => m.i === i).map(m => `<span class="badge" style="border-color:var(--gold);color:var(--gold)">${m.label}</span>`).join(' ');
   box.innerHTML = `
@@ -773,7 +773,7 @@ function legend() {
   const el = $('#legend');
   el.innerHTML = Object.entries(ROLE).filter(([k]) => k !== 'ground').map(([k, r]) =>
     `<span class="chip ${st.roles.has(k) ? '' : 'off'}" data-r="${k}"><i style="background:${r.c}"></i>${r.label}</span>`).join('') +
-    `<div class="key"><b style="border-top:2px solid #cfd6ea"></b>ADS-B track</div><div class="key"><b style="border-top:2px dashed #cfd6ea"></b>logbook route</div>`;
+    `<div class="key"><b style="border-top:2px solid #cfd6ea"></b>track</div><div class="key"><b style="border-top:2px dashed #cfd6ea"></b>logbook route</div>`;
   el.querySelectorAll('.chip').forEach(c => c.onclick = () => {
     const r = c.dataset.r;
     if (st.roles.has(r) && st.roles.size === 1) Object.keys(ROLE).forEach(k => k !== 'ground' && st.roles.add(k));
@@ -807,7 +807,7 @@ function statsPanel() {
     ['total', fmt1(s.total), 'h'], ['instructing', fmt1(s.given), 'h'], ['PIC', fmt1(s.pic), 'h'], ['dual received', fmt1(s.recv), 'h'],
     ['night', fmt1(s.night), 'h'], ['actual', fmt1(s.act), 'h'], ['hood', fmt1(s.sim), 'h'], ['cross-country', fmt1(s.xc), 'h'],
     ['flights', fmt0(s.flights), ''], ['approaches', fmt0(s.appr), ''], ['airports', s.airports, ''], ['aircraft', s.aircraft, ''],
-    ['students', s.students, ''], ['ADS-B tracks', s.tracked, ''],
+    ['students', s.students, ''], ['tracks', s.tracked, ''],
   ];
   $('#stats').innerHTML = tiles.map(([l, v, u]) => `<div class="tile"><div class="l">${l}</div><div class="v num">${v}${u ? `<small>${u}</small>` : ''}</div></div>`).join('');
   // highlights
@@ -918,7 +918,7 @@ function renderLog() {
   $('#logbody').innerHTML = list.map(f => {
     const ac = D.aircraft[f.ac] || {};
     const rt = f.rt.length ? [...f.rt].join(' ') : '';
-    const badge = f.kind === 'trk' ? ' <span class="badge">ADS-B</span>' : '';
+    const badge = f.kind === 'trk' ? ` <span class="badge">${f.src === 'ff' ? 'ForeFlight' : 'ADS-B'}</span>` : '';
     return `<tr class="f ${f.role === 'ground' ? 'g' : ''} ${f.i === st.sel ? 'sel' : ''}" data-i="${f.i}">` +
       `<td class="d num" style="border-left-color:${ROLE[f.role].c}">${f.d}</td><td class="ac num">${f.ac || ''} <span style="color:var(--faint)">${ac.type || ''}</span></td>` +
       `<td class="num">${esc(rt)}${badge}</td><td class="h num">${f.tt ? fmt1(f.tt) : '—'}</td><td class="rm"><div>${esc(f.rm)}</div></td></tr>`;
@@ -973,7 +973,8 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
   });
   window.addEventListener('resize', () => drawTimeline());
   const a = D.stats;
-  $('#foot').innerHTML = `<span>tracks → KANP ADS-B archive · ${a.archive_from} → · 60 nm</span><span>before → logbook routes</span><span>${a.tracked} of ${fmt0(a.flights)} flights tracked</span><span>built ${D.built}</span>`;
+  $('#foot').innerHTML = (a.tracked_ff ? `<span>tracks → ForeFlight track logs · ${fmt0(a.tracked_ff)}</span>` : '') +
+    `<span>tracks → KANP ADS-B archive · ${a.archive_from} → · 60 nm${a.tracked_ff ? ' · ' + fmt0(a.tracked_adsb) : ''}</span><span>untracked → logbook routes</span><span>${a.tracked} of ${fmt0(a.flights)} flights tracked</span><span>built ${D.built}</span>`;
 }).catch(err => { document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88">${err}</pre>`); console.error(err); });
 </script>
 </body>
