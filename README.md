@@ -110,7 +110,7 @@ into the repo on a schedule.
 - `afd.html` — LWX Discussions: the archived forecast discussions as a corpus.
 - `sky2.html`, `wxai.html`, `terps.html` — successors and drafts.
 - `fireworks.html`, `glow.html`, `watercycle.html`, `slime.html`,
-  `bubbles.html`, `fugue.html`, `mural.html`, `zoey.html`, `kristina.html`, `celebrate.html` — toys and personal
+  `bubbles.html`, `fugue.html`, `mural.html`, `zoey.html`, `kristina.html`, `celebrate.html`, `hunter.html` — toys and personal
   pages, self-contained.
 - `design.html` — Design Specimens: a split-flap board over eight interactive
   design studies (variable type, OKLCH color, easing curves, an attitude
