@@ -1,0 +1,1 @@
+{"date":"2026-12-19","region":"37.0,-79.5,41.0,-74.0","pireps":[{"t":1797657300,"seen":1797660896,"raw":"IAD UA /OV AML360015/TM 0515/FL100/TP E145/TA M11/IC TRACE RIME 6000-0500","type":"PIREP","ac":"E145","lat":39.1817,"lon":-77.5115,"fl":100,"flType":"OTHER","tb":null,"ic":[["TRC","RIME",600,null]],"sky":null,"wx":null,"temp":-11,"wind":null}]}
