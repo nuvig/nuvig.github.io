@@ -435,6 +435,83 @@
     #fn .fine { color: #d9d2ff; }
     #fn .down { color: #d9d2ff; }
 
+    /* — MrBeast mode toggle — */
+    .beastbar {
+      position: fixed; top: 10px; right: 10px; z-index: 5;
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 14px 7px 8px; border-radius: 999px;
+      background: rgba(10, 14, 22, .62); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, .25);
+      color: #fff; font-size: 13px; letter-spacing: 1px; text-transform: uppercase;
+      cursor: pointer; user-select: none;
+    }
+    .beastbar input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .beastbar .trk { position: relative; flex: none; width: 40px; height: 22px; border-radius: 999px; background: #55627a; transition: background .2s; }
+    .beastbar .trk::after {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+      border-radius: 50%; background: #fff; transition: transform .2s, background .2s;
+    }
+    .beastbar input:checked + .trk { background: #ff1a1a; }
+    .beastbar input:checked + .trk::after { transform: translateX(18px); background: #ffea00; }
+    .beastbar input:focus-visible + .trk { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* — MrBeast mode: blue thumbnail backdrop, Impact caps, yellow outlined headlines, red buttons — */
+    body.beast {
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+      background: radial-gradient(ellipse at 50% 30%, #2b8cff, #0a2a8f 70%);
+    }
+    body.beast .beastbar { color: #ffea00; font-family: inherit; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; letter-spacing: 1.5px; border-color: #000; }
+    body.beast section { filter: saturate(1.7) contrast(1.1); }
+    body.beast section, body.beast section * { text-transform: uppercase !important; font-weight: 400 !important; }
+    body.beast h1, body.beast h2 {
+      color: #ffea00 !important;
+      -webkit-text-stroke: 8px #000; paint-order: stroke fill;
+      text-shadow: 0 6px 0 #000 !important;
+    }
+    body.beast sup { vertical-align: baseline; font-size: 1em; margin-left: 0; color: #ff2b2b !important; }
+    body.beast section :is(p, a, .tally, .meter, .slot, .status) {
+      color: #fff !important;
+      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 3px 0 #000 !important;
+    }
+    body.beast section .fine {
+      font-size: 13px;
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000 !important;
+    }
+    body.beast section b { color: #ffea00 !important; }
+    body.beast button {
+      background: #ff1a1a !important; color: #fff !important;
+      border: 4px solid #000 !important; border-radius: 14px !important;
+      box-shadow: 0 6px 0 #000 !important; text-shadow: 2px 2px 0 #000;
+      font-size: 20px !important; padding: 12px 26px !important;
+    }
+    body.beast button:hover { background: #ff4d4d !important; }
+    body.beast button::before { content: '👉 '; }
+    body.beast button::after { content: ' 💰'; }
+    body.beast .orb {
+      --glow: rgba(255, 212, 0, .6);
+      position: relative; border: 6px solid #000;
+      background: radial-gradient(circle at 35% 35%, #fff6a8, #ffd400 55%, #b88500);
+    }
+    body.beast .orb::after {
+      content: '$'; position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 100px; line-height: 1; color: #b88500; text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+    }
+    body.beast #tm span { color: #2ee86b; -webkit-text-stroke: 1px #0a5a24; animation-name: riseB; }
+    @keyframes riseB {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10%  { opacity: .6; }
+      90%  { opacity: .6; }
+      100% { transform: translateY(-110vh) rotate(25deg); opacity: 0; }
+    }
+    @keyframes punch {
+      0%, 100% { transform: scale(1) rotate(-1deg); }
+      50%      { transform: scale(1.04) rotate(1deg); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      body.beast h1, body.beast h2 { animation: punch 1.4s ease-in-out infinite !important; }
+    }
+
     /* Floating ™ field. */
     #tm { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
     #tm span {
@@ -452,6 +529,7 @@
   </style>
 </head>
 <body>
+  <label class="beastbar" id="beastbar"><input type="checkbox" id="beast" role="switch"><span class="trk"></span>MrBeast mode</label>
   <div id="tm" aria-hidden="true"></div>
   <section id="chill">
   <div class="orb" aria-hidden="true"></div>
@@ -593,9 +671,11 @@
   <script>
     // Breathing cue follows the orb's 8 s cycle.
     const cue = document.getElementById('cue');
+    let lastCue = '';
     const tick = () => {
       const t = (performance.now() / 1000) % 8;
-      cue.textContent = t < 4 ? 'breathe in' : 'breathe out';
+      const c = t < 4 ? 'breathe in' : 'breathe out';
+      if (c !== lastCue) cue.textContent = lastCue = c;
       requestAnimationFrame(tick);
     };
     tick();
@@ -613,7 +693,7 @@
     const field = document.getElementById('tm');
     function spawnTM(burst) {
       const el = document.createElement('span');
-      el.textContent = '™';
+      el.textContent = document.body.classList.contains('beast') ? '$' : '™';
       el.style.left = Math.random() * 100 + 'vw';
       el.style.fontSize = (burst ? 28 : 14) + Math.random() * 30 + 'px';
       el.style.animationDuration = (burst ? 6 : 14) + Math.random() * 10 + 's';
@@ -752,6 +832,61 @@
       kslot.classList.add('pop'); setTimeout(() => kslot.classList.remove('pop'), 250);
       for (let k = 0; k < (fs === 4 ? 14 : 6); k++) spawnTM(true);
     };
+
+    // MrBeast mode: CSS restyles everything; this rewrites the text. Original strings are kept per
+    // text node and restored on toggle-off. A MutationObserver re-applies it to text the page
+    // writes later (button answers, counters).
+    const beastBox = document.getElementById('beast');
+    const origTitle = document.title;
+    const bState = new Map();                       // text node → { orig, shown }
+    const bEmoji = [
+      [/\b(fire|flames?)\b/gi, '🔥'], [/\bbreadsticks?\b/gi, '🥖'], [/\bpackets?\b/gi, '📄'],
+      [/\bchee(?:se|sy)\b/gi, '🧀'], [/\bfortnite\b/gi, '🎮'], [/\bstudy(?:ing)?\b/gi, '📚'],
+      [/\b(?:fish|pond)\b/gi, '🎣'], [/\bchill\b/gi, '🧊'], [/\bvictory royale\b/gi, '👑'],
+    ];
+    function beastify(s) {
+      s = s.replace(/™+/g, '!!!');
+      s = s.replace(/(^|[^\d\/$.,])(\d+)(?![\d\/%.,])/g, (m, p, d) => p + '$' + (d * 1e6).toLocaleString('en-US'));
+      for (const [re, em] of bEmoji) s = s.replace(re, m => m + ' ' + em);
+      return s;
+    }
+    function beastNode(n) {
+      if (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest('#beastbar, #tm, script, style'))) return;
+      const st = bState.get(n);
+      if (st && n.nodeValue === st.shown) return;   // our own write
+      const orig = n.nodeValue, shown = beastify(orig);
+      bState.set(n, { orig, shown });
+      if (shown !== orig) n.nodeValue = shown;
+    }
+    function beastWalk(root) {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode()); ) beastNode(n);
+    }
+    const beastObs = new MutationObserver(ms => {
+      for (const m of ms) {
+        if (m.type === 'characterData') { beastNode(m.target); continue; }
+        m.removedNodes.forEach(n => { if (n.nodeType === 3) bState.delete(n); });
+        m.addedNodes.forEach(n => { if (n.nodeType === 3) beastNode(n); else if (n.nodeType === 1) beastWalk(n); });
+      }
+    });
+    function setBeast(on) {
+      document.body.classList.toggle('beast', on);
+      beastBox.checked = on;
+      if (on) {
+        beastWalk(document.body);
+        document.title = beastify(origTitle);
+        beastObs.observe(document.body, { subtree: true, childList: true, characterData: true });
+      } else {
+        beastObs.disconnect();
+        bState.forEach((st, n) => { if (n.nodeValue === st.shown) n.nodeValue = st.orig; });
+        bState.clear();
+        document.title = origTitle;
+      }
+      field.querySelectorAll('span').forEach(s => { s.textContent = on ? '$' : '™'; });
+      try { localStorage.setItem('kristina-beast', on ? '1' : '0'); } catch (_) {}
+    }
+    beastBox.onchange = () => setBeast(beastBox.checked);
+    try { if (localStorage.getItem('kristina-beast') === '1') setBeast(true); } catch (_) {}
   </script>
 </body>
 </html>

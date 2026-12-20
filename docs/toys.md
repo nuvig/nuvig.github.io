@@ -97,7 +97,11 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   studying, it's time for Fortnite": a 3/4 squad whose fourth slot is her, studying; the button steps
   a five-state loop (one more page → ready → battle bus → victory royale → back to studying). The last section carries the
   "walk out" link back to the top. `#tm` sits at `z-index: 2` (pointer-events
-  none) so the ™ field shows over the coloured sections. Self-contained;
+  none) so the ™ field shows over the coloured sections. A fixed top-right switch (`#beast`,
+  remembered in `localStorage` `kristina-beast`) turns on MrBeast mode: `body.beast` CSS (blue
+  backdrop, Impact caps, yellow outlined headlines, red buttons, $ coin orb, $ field) plus a JS text
+  rewrite (™ → !!!, numbers → $N,000,000, keyword emoji). Originals are kept per text node and
+  restored on toggle-off; a MutationObserver re-applies it to text the page writes later. Self-contained;
   **unlinked and `noindex`**.
 - `hunter.html` — logbook map for Hunter, a friend (Christmas 2026). Self-contained, `noindex, nofollow`,
   unlinked, not in the sitemap. Vendored Leaflet + `site-config.js` (CARTO key) + `data/hunter/hunter.json`.
