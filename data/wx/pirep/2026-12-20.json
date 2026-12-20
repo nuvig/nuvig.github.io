@@ -1,0 +1,1 @@
+{"date":"2026-12-20","region":"37.0,-79.5,41.0,-74.0","pireps":[{"t":1797746460,"seen":1797753996,"raw":"000 UBUS31 KWBC 200610 PRCUS JST UA /OV JST270025/TM 0601/FL370/TP B737/TB CONS MOD/RM ZOB","type":"PIREP","ac":"B737","lat":40.272,"lon":-79.3763,"fl":370,"flType":"OTHER","tb":[["MOD",null,null,null]],"ic":null,"sky":null,"wx":null,"temp":null,"wind":null}]}
