@@ -95,8 +95,13 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   deliberately not named): an SVG pond where each "it's state property" claim flips the sign back to
   PRIVATE and rolls the truck closer until the angler leaves. A seventh (`#fn`) is "come back from
   studying, it's time for Fortnite": a 3/4 squad whose fourth slot is her, studying; the button steps
-  a five-state loop (one more page → ready → battle bus → victory royale → back to studying). The last section carries the
-  "walk out" link back to the top. `#tm` sits at `z-index: 2` (pointer-events
+  a five-state loop (one more page → ready → battle bus → victory royale → back to studying). An eighth (`#shower`)
+  is the same format as "get out of the shower": CSS shower head and drips, a six-step "get out" loop
+  (5 more minutes → towel → out → floor time) with a minutes-in-shower tally, and a nested "floor time"
+  card (post-shower bathroom floor; the timer starts and never stops, "get up" never gets her up). A sticky
+  "shells" button on the right edge rains drawn SVG seashells (scallop, spiral, cone, clam, sand dollar)
+  plus 🐚 over the whole screen via the fixed `#shellfall` layer (`z-index: 3`). `#shower` uses
+  `overflow: clip` so the sticky button works. The last section carries the "walk out" link back to the top. `#tm` sits at `z-index: 2` (pointer-events
   none) so the ™ field shows over the coloured sections. A fixed top-right switch (`#beast`,
   remembered in `localStorage` `kristina-beast`) turns on MrBeast mode: `body.beast` CSS (blue
   backdrop, Impact caps, yellow outlined headlines, red buttons, $ coin orb, $ field) plus a JS text

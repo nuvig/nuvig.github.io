@@ -435,6 +435,109 @@
     #fn .fine { color: #d9d2ff; }
     #fn .down { color: #d9d2ff; }
 
+    /* — Shower — */
+    #shower {
+      background:
+        repeating-linear-gradient(90deg, transparent 0 59px, rgba(255, 255, 255, .35) 59px 61px),
+        repeating-linear-gradient(180deg, transparent 0 59px, rgba(255, 255, 255, .35) 59px 61px),
+        linear-gradient(180deg, #8fd2e0, #4aa0b8);
+      color: #06323f;
+      position: relative; overflow: hidden; overflow: clip;   /* clip, not hidden: hidden would stop the shells button sticking */
+    }
+    #shower .stall { position: relative; width: 120px; height: 120px; pointer-events: none; }
+    #shower .head { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 56px; line-height: 1; }
+    #shower .drops { position: absolute; top: 56px; left: 0; right: 0; height: 64px; }
+    #shower .drops i {
+      position: absolute; top: 0; width: 3px; height: 16px; border-radius: 3px;
+      background: rgba(255, 255, 255, .9);
+      opacity: 0; animation: drip .9s linear infinite;
+    }
+    @keyframes drip {
+      0%   { transform: translateY(0); opacity: 0; }
+      15%  { opacity: .9; }
+      100% { transform: translateY(52px); opacity: 0; }
+    }
+    #shower .slot {
+      width: 96px; margin-top: 4px; padding: 10px 0 8px; border-radius: 10px;
+      background: rgba(255, 255, 255, .5); border: 2px solid #06323f;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+      transition: transform .25s;
+    }
+    #shower .slot span { font-size: 34px; line-height: 1; }
+    #shower .slot em { font-style: normal; }
+    #shower .slot.pop { transform: scale(1.15); }
+    #shower h2 {
+      margin: 28px 0 0;
+      font-family: Impact, 'Arial Black', sans-serif; font-weight: 400; font-style: italic;
+      font-size: clamp(34px, 8.5vw, 76px); line-height: 1; letter-spacing: 0; text-transform: uppercase;
+      color: #fff; text-shadow: 0 4px 0 #06323f;
+    }
+    #shower h2 em { color: #fff1a0; font-style: inherit; }
+    #shower sup { color: #fff1a0; }
+    #shower .rule { margin: 18px 0 0; font-size: clamp(16px, 3vw, 22px); }
+    #shower .rule b { color: #b3261e; }
+    #shower .tally { margin: 24px 0 0; display: grid; grid-template-columns: auto auto; gap: 6px 22px; font-size: 15px; text-align: left; align-items: center; }
+    #shower .tally b { font-size: 28px; color: #06323f; font-variant-numeric: tabular-nums; }
+    #shower .out, #shower .floorbtn {
+      margin-top: 26px;
+      font: inherit; font-size: 16px;
+      color: #06323f; background: #fff;
+      border: 1px solid #06323f; border-radius: 999px;
+      padding: 10px 22px; cursor: pointer;
+    }
+    #shower .out:hover, #shower .floorbtn:hover { border-color: #b3261e; color: #b3261e; }
+    #shower #sout { margin: 14px 0 0; min-height: 1.5em; font-size: 20px; color: #b3261e; font-weight: 800; }
+    #shower .fine { color: #06323f; opacity: .85; }
+    #shower .down { color: #06323f; }
+
+    #shower .floor {
+      position: relative;
+      margin-top: 44px; padding: 20px 20px 18px; width: min(520px, 94vw);
+      background: #efe9dc; color: #3a3328;
+      border: 4px solid #06323f; border-radius: 14px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    #shower .tiles {
+      position: relative; width: 100%; height: 120px; overflow: hidden; border-radius: 8px;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 39px, rgba(90, 80, 60, .3) 39px 41px),
+        repeating-linear-gradient(180deg, transparent 0 39px, rgba(90, 80, 60, .3) 39px 41px),
+        #d9d1bd;
+    }
+    #shower .tiles .sit { position: absolute; left: 50%; bottom: 10px; font-size: 64px; line-height: 1; transform: translateX(-50%); }
+    #shower .tiles .sh { position: absolute; font-size: 26px; line-height: 1; }
+    #shower .floor h3 {
+      margin: 16px 0 0;
+      font-family: Impact, 'Arial Black', sans-serif; font-weight: 400; font-style: italic;
+      font-size: clamp(28px, 6vw, 44px); line-height: 1; text-transform: uppercase;
+    }
+    #shower .floor .rule { margin-top: 12px; font-size: clamp(15px, 3vw, 19px); }
+    #shower .floor .tally { margin-top: 16px; }
+    #shower .floor .floorbtn { margin-top: 18px; }
+    #shower #flout { margin: 12px 0 0; min-height: 1.5em; font-size: 18px; color: #b3261e; font-weight: 700; }
+
+    #shower .shellrail { position: absolute; top: 0; bottom: 0; right: 12px; pointer-events: none; }
+    #shower .shellbtn {
+      position: sticky; top: 45vh; display: block; pointer-events: auto;
+      margin: 0; padding: 18px 10px; writing-mode: vertical-rl;
+      font: inherit; font-size: 16px; letter-spacing: 1px;
+      color: #06323f; background: #ffe6d6;
+      border: 2px solid #06323f; border-radius: 999px;
+      cursor: pointer; z-index: 1;
+    }
+    #shower .shellbtn:hover { background: #fff; border-color: #b3261e; color: #b3261e; }
+    #shower .shellbtn:active { transform: scale(.95); }
+    #shower .floor sup { color: #b3261e; }
+
+    #shellfall { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+    #shellfall .shell { position: absolute; top: -60px; line-height: 1; animation: shellfall ease-in forwards; will-change: transform; }
+    #shellfall .shell svg { display: block; }
+    @keyframes shellfall {
+      from { transform: translate(0, 0) rotate(0deg); }
+      to   { transform: translate(var(--dx), 115vh) rotate(var(--rot)); }
+    }
+
     /* — MrBeast mode toggle — */
     .beastbar {
       position: fixed; top: 10px; right: 10px; z-index: 5;
@@ -463,7 +566,7 @@
     body.beast .beastbar { color: #ffea00; font-family: inherit; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; letter-spacing: 1.5px; border-color: #000; }
     body.beast section { filter: saturate(1.7) contrast(1.1); }
     body.beast section, body.beast section * { text-transform: uppercase !important; font-weight: 400 !important; }
-    body.beast h1, body.beast h2 {
+    body.beast h1, body.beast h2, body.beast h3 {
       color: #ffea00 !important;
       -webkit-text-stroke: 8px #000; paint-order: stroke fill;
       text-shadow: 0 6px 0 #000 !important;
@@ -509,7 +612,7 @@
       50%      { transform: scale(1.04) rotate(1deg); }
     }
     @media (prefers-reduced-motion: no-preference) {
-      body.beast h1, body.beast h2 { animation: punch 1.4s ease-in-out infinite !important; }
+      body.beast h1, body.beast h2, body.beast h3 { animation: punch 1.4s ease-in-out infinite !important; }
     }
 
     /* Floating ™ field. */
@@ -531,6 +634,7 @@
 <body>
   <label class="beastbar" id="beastbar"><input type="checkbox" id="beast" role="switch"><span class="trk"></span>MrBeast mode</label>
   <div id="tm" aria-hidden="true"></div>
+  <div id="shellfall" aria-hidden="true"></div>
   <section id="chill">
   <div class="orb" aria-hidden="true"></div>
   <p class="cue" id="cue">breathe in</p>
@@ -665,6 +769,48 @@
     <button class="drop" id="drop">it’s time for Fortnite™</button>
     <p id="fnout" aria-live="polite"></p>
     <p class="fine">Fortnite™ → someone else’s. Studying™ → hers. Squad™ → waiting.</p>
+    <a class="down" href="#shower">also ↓</a>
+  </section>
+
+  <section id="shower">
+    <div class="shellrail"><button class="shellbtn" id="shells">shells™</button></div>
+    <div class="stall" aria-hidden="true">
+      <span class="head">🚿</span>
+      <div class="drops">
+        <i style="left:14px;animation-delay:0s"></i><i style="left:30px;animation-delay:.3s"></i>
+        <i style="left:46px;animation-delay:.6s"></i><i style="left:62px;animation-delay:.15s"></i>
+        <i style="left:78px;animation-delay:.45s"></i><i style="left:94px;animation-delay:.75s"></i>
+        <i style="left:22px;animation-delay:.5s"></i><i style="left:70px;animation-delay:.05s"></i>
+      </div>
+    </div>
+    <div class="slot" id="sslot" aria-hidden="true"><span id="sicon">🚿</span><em id="stag">showering</em></div>
+    <h2>Kristina<sup>™</sup>, get out<br>of the shower<sup>™</sup>.<br><em>Now<sup>™</sup>.</em></h2>
+    <p class="rule">shower™ → <b>over</b> · towel™ → <b>now</b></p>
+    <div class="tally">
+      <span>minutes in shower™</span><b id="smin">40</b>
+      <span>hot water™</span><b>0%</b>
+    </div>
+    <button class="out" id="out">get out™</button>
+    <p id="sout" aria-live="polite"></p>
+
+    <div class="floor">
+      <div class="tiles" aria-hidden="true">
+        <span class="sh" style="left:8%;top:18px">🐚</span><span class="sh" style="left:22%;bottom:12px">🐚</span>
+        <span class="sh" style="left:72%;top:26px">🐚</span><span class="sh" style="left:86%;bottom:16px">🐚</span>
+        <span class="sh" style="left:62%;bottom:6px">🐚</span>
+        <span class="sit">🧘</span>
+      </div>
+      <h3>Floor time<sup>™</sup></h3>
+      <p class="rule">shower™ → <b>done</b> · floor™ → <b>sitting</b></p>
+      <div class="tally">
+        <span>time on floor™</span><b id="ft">0:00</b>
+        <span>stood up™</span><b>0</b>
+      </div>
+      <button class="floorbtn" id="floorbtn">start floor time™</button>
+      <p id="flout" aria-live="polite"></p>
+    </div>
+
+    <p class="fine">Floor time™ → bathroom, after. Shells™ → hers.</p>
     <a class="down" href="#chill">walk out ↑</a>
   </section>
 
@@ -833,6 +979,100 @@
       for (let k = 0; k < (fs === 4 ? 14 : 6); k++) spawnTM(true);
     };
 
+    // Shower: a six-step loop. The water keeps running until she's out, and getting out ends in floor time.
+    const sslot = document.getElementById('sslot');
+    const sicon = document.getElementById('sicon');
+    const stag = document.getElementById('stag');
+    const smin = document.getElementById('smin');
+    const sout = document.getElementById('sout');
+    const showerSteps = [
+      ['ok™ → going', '🚿', 'showering'],
+      ['5 more minutes™', '🚿', 'showering'],
+      ['water™ → still on', '🚿', 'showering'],
+      ['towel™ → grabbed', '🧖', 'towel'],
+      ['out™ → finally', '🚪', 'out'],
+      ['FLOOR TIME™', '🧘', 'floor'],
+    ];
+    let ss = 0, sm = 40;
+    document.getElementById('out').onclick = () => {
+      ss = (ss + 1) % showerSteps.length;
+      const [msg, icon, tag] = showerSteps[ss];
+      sout.textContent = msg;
+      sicon.textContent = icon;
+      stag.textContent = tag;
+      if (ss === 0) sm = 40; else if (ss <= 2) sm += 5;
+      smin.textContent = sm;
+      if (ss === 5) startFloor();
+      sslot.classList.add('pop'); setTimeout(() => sslot.classList.remove('pop'), 250);
+      for (let k = 0; k < 6; k++) spawnTM(true);
+    };
+
+    // Floor time: the timer starts and never stops; "get up" never gets her up.
+    const ft = document.getElementById('ft');
+    const floorbtn = document.getElementById('floorbtn');
+    const flout = document.getElementById('flout');
+    const flAnswers = ['not yet™', '5 more minutes™', 'the tile™ is cool™', 'comfortable™',
+      'she is sitting™', 'floor™ → hers', 'later™', 'no™'];
+    let flStart = 0, flTimer = 0, fln = 0;
+    function startFloor() {
+      if (flTimer) return;
+      flStart = Date.now();
+      flTimer = setInterval(() => {
+        const s = Math.floor((Date.now() - flStart) / 1000);
+        ft.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      }, 1000);
+      floorbtn.textContent = 'get up™';
+    }
+    floorbtn.onclick = () => {
+      if (!flTimer) { startFloor(); flout.textContent = 'floor time™ → started'; }
+      else flout.textContent = flAnswers[fln++ % flAnswers.length];
+      for (let k = 0; k < 6; k++) spawnTM(true);
+    };
+
+    // Shells: each click rains a mix of drawn shells and the emoji across the whole screen.
+    const shellLayer = document.getElementById('shellfall');
+    const shellCols = [['#f6c9d0', '#c1737f'], ['#fbe7c6', '#b98a4e'], ['#d9c8f0', '#8a6cb8'],
+      ['#ffd8b8', '#c67a45'], ['#cfeee9', '#4f9a8e'], ['#fff6e0', '#b7a56e']];
+    const shellArt = [
+      (c, d) => `<path d="M20 36 L4 16 Q6 4 20 3 Q34 4 36 16 Z" fill="${c}" stroke="${d}" stroke-width="1.5" stroke-linejoin="round"/>` +
+        `<path d="M20 36 L10 8 M20 36 L15 5 M20 36 L20 3 M20 36 L25 5 M20 36 L30 8" stroke="${d}" stroke-width="1.2" fill="none"/>` +
+        `<rect x="15" y="33" width="10" height="5" rx="2" fill="${d}"/>`,
+      (c, d) => `<circle cx="20" cy="20" r="16" fill="${c}" stroke="${d}" stroke-width="1.5"/>` +
+        `<path d="M20 20 a3 3 0 0 1 6 0 a7 7 0 0 1 -14 0 a11 11 0 0 1 22 0" fill="none" stroke="${d}" stroke-width="2" stroke-linecap="round"/>`,
+      (c, d) => `<path d="M20 2 L28 36 Q20 40 12 36 Z" fill="${c}" stroke="${d}" stroke-width="1.5" stroke-linejoin="round"/>` +
+        `<path d="M17 12 H23 M15 20 H25 M13 28 H27" stroke="${d}" stroke-width="2"/>`,
+      (c, d) => `<path d="M4 22 Q4 6 22 6 Q36 8 36 24 Q36 34 20 34 Q4 34 4 22Z" fill="${c}" stroke="${d}" stroke-width="1.5"/>` +
+        `<path d="M8 24 Q10 12 22 11 M12 27 Q14 17 23 16 M17 30 Q18 22 24 21" fill="none" stroke="${d}" stroke-width="1.2"/>`,
+      (c, d) => `<circle cx="20" cy="20" r="17" fill="${c}" stroke="${d}" stroke-width="1.5"/>` +
+        [0, 72, 144, 216, 288].map(a => `<ellipse cx="20" cy="11" rx="2.5" ry="7" fill="none" stroke="${d}" stroke-width="1.4" transform="rotate(${a} 20 20)"/>`).join('') +
+        `<circle cx="20" cy="20" r="2" fill="${d}"/>`,
+    ];
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    function shellRain(n) {
+      for (let i = 0; i < n; i++) {
+        const el = document.createElement('span');
+        el.className = 'shell';
+        const size = Math.round(rnd(22, 56));
+        if (Math.random() < .2) {
+          el.textContent = '🐚';
+          el.style.fontSize = size + 'px';
+        } else {
+          const [c, d] = shellCols[Math.floor(Math.random() * shellCols.length)];
+          const art = shellArt[Math.floor(Math.random() * shellArt.length)];
+          el.innerHTML = `<svg viewBox="0 0 40 40" width="${size}" height="${size}">${art(c, d)}</svg>`;
+        }
+        el.style.left = rnd(0, 98) + 'vw';
+        el.style.setProperty('--dx', rnd(-120, 120).toFixed(0) + 'px');
+        el.style.setProperty('--rot', rnd(-540, 540).toFixed(0) + 'deg');
+        el.style.animationDuration = rnd(2.2, 4.6).toFixed(2) + 's';
+        el.style.animationDelay = rnd(0, 1).toFixed(2) + 's';
+        el.addEventListener('animationend', () => el.remove());
+        shellLayer.appendChild(el);
+      }
+      while (shellLayer.children.length > 300) shellLayer.firstChild.remove();
+    }
+    document.getElementById('shells').onclick = () => shellRain(40);
+
     // MrBeast mode: CSS restyles everything; this rewrites the text. Original strings are kept per
     // text node and restored on toggle-off. A MutationObserver re-applies it to text the page
     // writes later (button answers, counters).
@@ -843,15 +1083,16 @@
       [/\b(fire|flames?)\b/gi, '🔥'], [/\bbreadsticks?\b/gi, '🥖'], [/\bpackets?\b/gi, '📄'],
       [/\bchee(?:se|sy)\b/gi, '🧀'], [/\bfortnite\b/gi, '🎮'], [/\bstudy(?:ing)?\b/gi, '📚'],
       [/\b(?:fish|pond)\b/gi, '🎣'], [/\bchill\b/gi, '🧊'], [/\bvictory royale\b/gi, '👑'],
+      [/\bshower\b/gi, '🚿'], [/\bshells\b/gi, '🐚'],
     ];
     function beastify(s) {
       s = s.replace(/™+/g, '!!!');
-      s = s.replace(/(^|[^\d\/$.,])(\d+)(?![\d\/%.,])/g, (m, p, d) => p + '$' + (d * 1e6).toLocaleString('en-US'));
+      s = s.replace(/(^|[^\d\/$.,:])(\d+)(?![\d\/%.,:])/g, (m, p, d) => p + '$' + (d * 1e6).toLocaleString('en-US'));
       for (const [re, em] of bEmoji) s = s.replace(re, m => m + ' ' + em);
       return s;
     }
     function beastNode(n) {
-      if (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest('#beastbar, #tm, script, style'))) return;
+      if (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest('#beastbar, #tm, #shellfall, script, style'))) return;
       const st = bState.get(n);
       if (st && n.nodeValue === st.shown) return;   // our own write
       const orig = n.nodeValue, shown = beastify(orig);
