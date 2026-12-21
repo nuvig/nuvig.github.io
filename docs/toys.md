@@ -110,8 +110,8 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   **unlinked and `noindex`**.
 - `hunter.html` — logbook map for Hunter, a friend (Christmas 2026). Self-contained, `noindex, nofollow`,
   unlinked, not in the sitemap. Vendored Leaflet + `site-config.js` (CARTO key) + `data/hunter/hunter.json`.
-  Glow map of every flight colored by role (teach / dual / solo / PIC), a replay through the log with
-  milestone cards, a cumulative-hours timeline with rating bands (drag to scrub), a per-flight card
+  Glow map of every flight colored by role (teach / dual / solo / PIC), a replay through the log, a
+  cumulative-hours timeline with rating bands, a per-flight card
   (altitude-colored track, profile, "fly it", ←/→ steps), then totals, milestones, a calendar
   heatmap, aircraft/airport bars that filter the map, and a searchable log. **The JSON is built
   off-repo** by a stdlib script from his ForeFlight CSV export: the CSV and the script hold full
@@ -123,6 +123,13 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   including first legs ForeFlight didn't record. The 2026-12-21 export was thinned to one fix per 4 s,
   so the build puts a curve through turns and the page draws curves from zoom 12; the script now keeps
   every fix. Each track carries `src` (`ff`/`adsb`); untracked flights draw as dashed logbook routes.
+  **Playback (2026-12-21):** one playhead (`rp.pos`, fractional flights) drives play, pause and scrub;
+  the camera, cards and hours all derive from it, so a scrub never cancels playback. Milestones never
+  stop the clock: `targetRate()` eases into slow motion around them, with a spotlight and push-in on
+  that flight (`stepCine`; no push-in under reduced motion). Finished flights sit on one canvas with
+  snapshots every few dozen (`paintAcc`), so a jump doesn't redraw the log. Map + timeline (`#stage`)
+  run wider than the column, and the page around them dims while playing. Keys: space, ←/→ one flight,
+  shift+←/→ milestones, Esc.
 - `design.html` + `css/design.css` + `js/design.js` — Design Specimens (2026-11-06): a design
   showcase, not an aviation tool. Hero is a split-flap departures board (one WAAPI half-turn per
   flap, per-column drums — digits-only for the row numbers and clock so they don't crawl through

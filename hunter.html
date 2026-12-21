@@ -17,17 +17,31 @@ a { color: var(--gold); }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
 .num { font-variant-numeric: tabular-nums; }
 
-header { padding: 34px 0 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+header { padding: 22px 0 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 header h1 { margin: 0; font: 600 54px/1 Georgia, "Iowan Old Style", serif; letter-spacing: .5px; }
 header h1 span { color: var(--gold); }
 header .sub { color: var(--dim); margin-top: 8px; }
 header .ded { color: var(--gold); font: italic 16px Georgia, serif; opacity: .9; }
 
-/* map */
-#mapwrap { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-#map { height: 66vh; min-height: 420px; background: #05070f; }
+/* stage: map + timeline break out of the column; everything around them goes dark in playback */
+body { overflow-x: hidden; }
+#stage { position: relative; z-index: 20; width: min(100vw - 36px, 1640px); margin-left: 50%; transform: translateX(-50%); }
+#stage::before { content: ""; position: absolute; inset: -70px 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, #f4c86a2e, #5ec8f212 60%, transparent); transition: opacity .9s; }
+#scrim { position: fixed; inset: 0; z-index: 10; background: #020409; opacity: 0; pointer-events: none; transition: opacity .9s; }
+body.playing #scrim { opacity: .84; }
+#mapwrap { position: relative; border: 1px solid #2c3b66; border-radius: 16px; overflow: hidden; transition: border-color .9s, box-shadow .9s;
+  box-shadow: 0 0 0 1px #0008, 0 18px 70px #000c, 0 0 90px #f4c86a14; }
+body.playing #mapwrap { border-color: #f4c86a66; box-shadow: 0 0 0 1px #0008, 0 18px 70px #000c, 0 0 130px #f4c86a30; }
+#vig { position: absolute; inset: 0; z-index: 700; pointer-events: none;
+  background: radial-gradient(ellipse 72% 78% at 50% 50%, transparent 42%, #03050c80 76%, #03050ce0 112%); }
+#map { height: calc(100vh - 262px); height: calc(100svh - 262px); min-height: 440px; background: #05070f; }
 .leaflet-container { background: #05070f; font: inherit; }
-.glowwrap canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.glowwrap { transform-origin: 0 0; pointer-events: none; }
+.glowwrap canvas { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .3s; }
+.glowwrap.dim canvas { opacity: .22; }
+.glowwrap.dim canvas.bloom { opacity: .15; }
+.leaflet-map-pane { transform-origin: 0 0; }
 .glowwrap canvas.bloom { filter: blur(7px); opacity: .7; mix-blend-mode: screen; }
 .ov { position: absolute; z-index: 800; pointer-events: none; }
 #readout { left: 14px; top: 12px; text-shadow: 0 1px 8px #000; }
@@ -43,10 +57,11 @@ header .ded { color: var(--gold); font: italic 16px Georgia, serif; opacity: .9;
 .chip.on { border-color: var(--gold); }
 #legend .key { font-size: 11.5px; color: var(--dim); background: #0a1024d9; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--line); }
 #legend .key b { display: inline-block; width: 18px; vertical-align: middle; margin-right: 4px; }
-#toast { left: 50%; bottom: 26px; transform: translateX(-50%) translateY(10px); opacity: 0; transition: opacity .35s, transform .35s; text-align: center;
+#toast { left: 50%; bottom: 34px; transform: translateX(-50%) translateY(14px); opacity: 0; transition: opacity .45s, transform .6s cubic-bezier(.2,.8,.2,1); white-space: nowrap; text-align: center;
   background: #0a1024e6; border: 1px solid var(--gold); border-radius: 12px; padding: 10px 20px; box-shadow: 0 6px 30px #000a; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 #toast .t { font: 600 24px Georgia, serif; color: var(--gold); }
+#toast.major .t { font-size: 34px; line-height: 1.2; }
 #toast .s { font-size: 13px; color: var(--dim); }
 #filters { left: 14px; bottom: 12px; pointer-events: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .leaflet-control-attribution { background: #0009 !important; color: #889 !important; font-size: 10px; }
@@ -60,7 +75,11 @@ header .ded { color: var(--gold); font: italic 16px Georgia, serif; opacity: .9;
 #play { flex: 0 0 auto; width: 56px; border-radius: 12px; border: 1px solid var(--gold); background: var(--panel); color: var(--gold); font-size: 22px; cursor: pointer; }
 #play:hover { background: var(--panel2); }
 #tlbox { flex: 1; position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-#tl { display: block; width: 100%; height: 116px; cursor: crosshair; touch-action: none; }
+#tl { display: block; width: 100%; height: 116px; cursor: ew-resize; touch-action: pan-y; }
+#tlbox:focus-visible { outline: 2px solid var(--gold); }
+#tltip { position: absolute; top: 5px; transform: translateX(-50%); padding: 2px 8px; border-radius: 7px; background: #0a1024f2; border: 1px solid var(--line);
+  font-size: 12px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s; }
+#tltip.show { opacity: 1; }
 #speed { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
 #speed .chip { justify-content: center; min-width: 44px; }
 
@@ -157,16 +176,26 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
 
 @media (max-width: 760px) {
   header h1 { font-size: 40px; }
-  #map { height: 58vh; min-height: 340px; }
+  #stage { width: 100vw; }
+  #mapwrap { border-radius: 0; border-left: 0; border-right: 0; }
+  #map { height: 58vh; height: 58svh; min-height: 340px; }
+  #timebar { flex-wrap: wrap; padding: 0 12px; }
+  #tlbox { order: -1; flex: 1 0 100%; }
+  #play { height: 44px; }
+  #speed { flex: 1; flex-direction: row; justify-content: flex-end; gap: 6px; }
+  #speed .chip { min-width: 52px; min-height: 40px; }
+  #toast { padding: 8px 14px; }
+  #toast .t { font-size: 19px; }
+  #toast.major .t { font-size: 24px; }
   #readout .h { font-size: 28px; }
   #legend .key { display: none; }
   .split { grid-template-columns: 1fr; }
   .rung { grid-template-columns: 84px 1fr; }
   .rung .h { display: none; }
   td.rm { display: none; }
-  #speed { display: none; }
   #tl { height: 96px; }
 }
+@media (prefers-reduced-motion: reduce) { #scrim, #mapwrap, #stage::before, #toast { transition: none; } }
 </style>
 </head>
 <body>
@@ -179,8 +208,10 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
     <div class="ded">Merry Christmas · 2026</div>
   </header>
 
+  <div id="stage">
   <section id="mapwrap">
     <div id="map"></div>
+    <div id="vig"></div>
     <div id="readout" class="ov num"></div>
     <div id="legend" class="ov"></div>
     <div id="filters" class="ov"></div>
@@ -188,9 +219,10 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
   </section>
 
   <div id="timebar">
-    <button id="play" title="replay">▶</button>
-    <div id="tlbox"><canvas id="tl"></canvas></div>
+    <button id="play" aria-label="play">▶</button>
+    <div id="tlbox" tabindex="0" role="slider" aria-label="timeline" aria-valuemin="0"><canvas id="tl"></canvas><div id="tltip" class="num"></div></div>
     <div id="speed"></div>
+  </div>
   </div>
 
   <section id="sel"></section>
@@ -226,6 +258,7 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
   <footer id="foot"></footer>
 </div>
 <div id="caltip"></div>
+<div id="scrim"></div>
 
 <script src="js/site-config.js"></script>
 <script src="js/vendor/leaflet.js"></script>
@@ -245,9 +278,13 @@ const fmt0 = v => Math.round(v).toLocaleString('en-US');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dlabel = d => `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
 
-let D, FL, MS, map, glow, view = { sc: 1, ox: 0, oy: 0 };
-const st = { roles: new Set(['teach', 'learn', 'solo', 'pic']), tail: null, day: null, sel: -1, upto: null, q: '', speed: 2 };
-const rp = { on: false, pos: 0, last: 0, hold: 0, list: [], done: 0, shown: new Set() };
+let D, FL, MS, TEND, map, glow, view = { sc: 1, ox: 0, oy: 0 };
+const st = { roles: new Set(['teach', 'learn', 'solo', 'pic']), tail: null, day: null, sel: -1, q: '', speed: 2 };
+// playhead: active = the map shows the log up to pos; on = running; drag = being scrubbed.
+// pos counts flights in rp.list, fractional: flight k draws while pos goes k → k + WIN.
+const rp = { active: false, on: false, drag: false, pos: 0, rate: 0, last: 0, raf: 0, key: null, list: [], time: [], ms: [] };
+const cine = { e: 0, x: 0, y: 0, s: 1, r: 0 };   // milestone camera: strength 0..1, focus px, push scale, spotlight radius
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let probe = null;   // {f, k} point highlighted from the altitude profile / flight replay
 
 // ---------------------------------------------------------------- geometry
@@ -297,6 +334,11 @@ function prep() {
     f.hay = [f.d, f.ac, f.rt.join(' '), f.rm, ROLE[f.role].label, (D.aircraft[f.ac] || {}).type || ''].join(' ').toLowerCase();
     return f;
   });
+  for (let a = 0, b; a < FL.length; a = b) {   // place on the time axis: a day's entries spread across the day
+    b = a; while (b < FL.length && FL[b].d === FL[a].d) b++;
+    for (let k = a; k < b; k++) FL[k].ft = Date.parse(FL[k].d) + (k - a + 0.5) / (b - a) * 864e5;
+  }
+  TEND = Date.parse(FL[FL.length - 1].d) + 864e5;
   MS = D.milestones;
 }
 
@@ -306,23 +348,35 @@ const visible = f => f.kind !== 'none' && st.roles.has(f.role) && (!st.tail || f
 function mkCanvas(cls) { const c = document.createElement('canvas'); if (cls) c.className = cls; return c; }
 const Glow = L.Layer.extend({
   onAdd(m) {
-    this._el = L.DomUtil.create('div', 'glowwrap', m.getPane('overlayPane'));
+    this._el = L.DomUtil.create('div', 'glowwrap leaflet-zoom-animated', m.getPane('overlayPane'));
+    this._el2 = L.DomUtil.create('div', 'glowwrap leaflet-zoom-animated', m.getPane('hero'));   // above the labels
     this.bloom = mkCanvas('bloom'); this.acc = mkCanvas(); this.top = mkCanvas();
-    this._el.append(this.bloom, this.acc, this.top);
+    this._el.append(this.bloom, this.acc); this._el2.append(this.top);
     m.on('moveend resize', this.reset, this);
-    m.on('zoomstart', () => { this._el.style.visibility = 'hidden'; });
+    m.on('zoomanim', e => this.follow(e.center, e.zoom));
+    m.on('zoom', () => this.follow(m.getCenter(), m.getZoom()));
     this.reset();
+  },
+  follow(center, zoom) {   // stretch the drawn frame with the map until the redraw at moveend
+    if (!this._c) return;
+    const m = this._map, sc = m.getZoomScale(zoom, this._z);
+    const p = m.getSize().multiplyBy(-0.5 * sc).add(m.project(this._c, zoom)).subtract(m._getNewPixelOrigin(center, zoom));
+    for (const el of [this._el, this._el2]) L.DomUtil.setTransform(el, p, sc);
   },
   reset() {
     const m = this._map, s = m.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
-    L.DomUtil.setPosition(this._el, m.containerPointToLayerPoint([0, 0]));
+    const p = m.containerPointToLayerPoint([0, 0]);
+    for (const el of [this._el, this._el2]) L.DomUtil.setTransform(el, p, 1);
+    this._c = m.getCenter(); this._z = m.getZoom();
     for (const c of [this.bloom, this.acc, this.top]) {
-      c.width = s.x * dpr; c.height = s.y * dpr; c.style.width = s.x + 'px'; c.style.height = s.y + 'px';
-      c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      const d = c === this.bloom ? 0.5 : dpr;   // the bloom is blurred anyway
+      const w = Math.round(s.x * d), h = Math.round(s.y * d);
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = s.x + 'px'; c.style.height = s.y + 'px'; }
+      c.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
     }
     const pb = m.getPixelBounds();
     view = { sc: Math.pow(2, m.getZoom()), ox: pb.min.x, oy: pb.min.y, w: s.x, h: s.y, z: m.getZoom() };
-    this._el.style.visibility = 'visible';
+    acc.n = -1; acc.snaps.clear();
     redraw();
   },
 });
@@ -348,15 +402,21 @@ function legTo(ctx, g, k) {
   ctx.bezierCurveTo(x1 + ux * a, y1 + uy * a, x2 - vx * b, y2 - vy * b, x2, y2);
 }
 
+const HEAD = { x: 0, y: 0 };   // where the last traced path ended
 function tracePath(ctx, f, prog) {   // prog 0..1: tracks by time, routes by length
   const g = f.g;
-  let m = g.n;
+  let m = g.n, fr = 0;   // whole points, then a fraction of the next leg
   if (prog < 1) {
-    if (f.kind === 'trk') { const T = g.t[g.n - 1] * prog; m = 1; while (m < g.n && g.t[m] <= T) m++; }
-    else m = Math.max(1, Math.ceil(g.n * prog));
+    if (f.kind === 'trk') {
+      const T = g.t[g.n - 1] * prog;
+      let lo = 0, hi = g.n - 1;
+      while (lo < hi) { const c = (lo + hi + 1) >> 1; if (g.t[c] <= T) lo = c; else hi = c - 1; }
+      m = lo + 1;
+      if (m < g.n) fr = (T - g.t[lo]) / (g.t[m] - g.t[lo] || 1);
+    } else { const q = (g.n - 1) * Math.max(0, prog); m = Math.floor(q) + 1; fr = q - m + 1; }
   }
-  ctx.moveTo(PX(g.x[0]), PY(g.y[0]));
   let lx = PX(g.x[0]), ly = PY(g.y[0]);
+  ctx.moveTo(lx, ly);
   for (let k = 1; k < m; k++) {   // points under a pixel apart are skipped
     const px = PX(g.x[k]), py = PY(g.y[k]);
     if (view.z < 12 && k < m - 1 && Math.abs(px - lx) + Math.abs(py - ly) < 1.2) continue;
@@ -365,7 +425,11 @@ function tracePath(ctx, f, prog) {   // prog 0..1: tracks by time, routes by len
     else legTo(ctx, g, k);
     lx = px; ly = py;
   }
-  return m;
+  HEAD.x = PX(g.x[m - 1]); HEAD.y = PY(g.y[m - 1]);
+  if (fr > 0 && m < g.n) {
+    HEAD.x += (PX(g.x[m]) - HEAD.x) * fr; HEAD.y += (PY(g.y[m]) - HEAD.y) * fr;
+    ctx.lineTo(HEAD.x, HEAD.y);
+  }
 }
 
 function strokeFlight(ctx, f, alpha, width, prog = 1) {
@@ -387,23 +451,50 @@ function baseAlpha(f) {
   return z >= 14 ? 0.24 : z >= 12 ? 0.13 : z >= 10.5 ? 0.09 : z >= 9.5 ? 0.065 : 0.05;
 }
 
-function drawAcc(list) {
-  const ctx = glow.acc.getContext('2d');
+// Finished flights live on one additive canvas. Snapshots every few dozen flights make a jump
+// to any point of the log cost one image copy plus a short run of strokes.
+const acc = { n: -1, snaps: new Map() };
+function syncList() {
+  const key = [...st.roles].sort().join() + '|' + st.tail + '|' + st.day;
+  if (key === rp.key) return;
+  const t = rp.active && rp.list.length ? timeAt(rp.pos) : null;
+  rp.key = key; rp.list = FL.filter(visible); acc.n = -1; acc.snaps.clear();
+  const L_ = rp.list, N = L_.length;
+  rp.time = L_.map(f => f.ft);
+  rp.ms = [];
+  for (const m of MS) {   // milestones whose day is in the list
+    const k = L_.findIndex(f => f.i >= m.i);
+    if (k >= 0 && L_[k].d === m.d) rp.ms.push({ m, k });
+  }
+  if (t != null) { if (N) rp.pos = posAt(t); else leave(); }
+}
+function paintAcc(n) {
+  const c = glow.acc, ctx = c.getContext('2d'), N = rp.list.length;
+  if (n === acc.n) return;
+  const cap = Math.max(4, Math.min(24, Math.floor(160e6 / (c.width * c.height * 4 || 1)))), every = Math.max(12, Math.ceil(N / cap));
+  let from = acc.n >= 0 && acc.n <= n ? acc.n : -1, snap = null;
+  for (const k of acc.snaps.keys()) if (k <= n && k > from) { from = k; snap = acc.snaps.get(k); }
+  if (snap || from < 0) clearCanvas(c);
+  if (snap) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(snap, 0, 0); ctx.restore(); }
   ctx.globalCompositeOperation = 'lighter';
-  const dim = st.sel >= 0;
-  for (const f of list) {
-    if (!onScreen(f)) continue;
-    strokeFlight(ctx, f, dim ? baseAlpha(f) * 0.22 : baseAlpha(f), 1.1);
+  for (let k = Math.max(0, from); k < n; k++) {
+    const f = rp.list[k];
+    if (onScreen(f)) strokeFlight(ctx, f, baseAlpha(f), 1.1);
+    if ((k + 1) % every === 0 && !acc.snaps.has(k + 1)) {
+      const s = document.createElement('canvas'); s.width = c.width; s.height = c.height;
+      s.getContext('2d').drawImage(c, 0, 0); acc.snaps.set(k + 1, s);
+    }
   }
   ctx.globalCompositeOperation = 'source-over';
-  glow.bloom.style.opacity = dim ? 0.2 : '';
+  acc.n = n;
+  syncBloom();
 }
 
 function syncBloom() {
   const b = glow.bloom.getContext('2d');
   b.save(); b.setTransform(1, 0, 0, 1, 0, 0);
   b.clearRect(0, 0, glow.bloom.width, glow.bloom.height);
-  b.drawImage(glow.acc, 0, 0);
+  b.drawImage(glow.acc, 0, 0, glow.bloom.width, glow.bloom.height);
   b.restore();
 }
 
@@ -411,12 +502,9 @@ function clearCanvas(c) { const x = c.getContext('2d'); x.save(); x.setTransform
 
 function redraw() {
   if (!glow || !glow.acc) return;
-  clearCanvas(glow.acc);
-  let list;
-  if (rp.on) list = rp.list.slice(0, rp.done);
-  else list = FL.filter(f => visible(f) && (st.upto == null || f.i <= st.upto));
-  drawAcc(list);
-  syncBloom();
+  syncList();
+  glow._el.classList.toggle('dim', st.sel >= 0);
+  paintAcc(rp.active ? Math.max(0, Math.min(rp.list.length, Math.floor(rp.pos - WIN - FADE))) : rp.list.length);
   drawTop();
 }
 
@@ -462,7 +550,7 @@ function drawSelected(ctx, f) {
 function drawTop() {
   const ctx = glow.top.getContext('2d');
   clearCanvas(glow.top);
-  if (rp.on) return drawReplayTop(ctx);
+  if (rp.active) return drawReplayTop(ctx);
   if (st.sel >= 0) {
     const f = FL[st.sel];
     if (f.g) drawSelected(ctx, f);
@@ -489,86 +577,175 @@ function drawProbe(ctx, f, k, trail) {
 }
 
 // ---------------------------------------------------------------- replay
-const WIN = 2.6;   // flights animating at once
-function startReplay() {
-  if (rp.on) return stopReplay(false);
-  selectFlight(-1, false);
-  rp.list = FL.filter(visible);
+const WIN = 2.6;    // flights animating at once
+const FADE = 3;     // flights over which a finished one settles into the glow
+const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const endPos = () => rp.list.length + WIN + FADE;
+
+// timeline time ↔ playhead position. Past the last flight, the rest of the axis runs out the tail.
+function timeAt(p) {
+  const T = rp.time, N = T.length;
+  if (p >= N - 1) return T[N - 1] + (TEND - T[N - 1]) * Math.min(1, (p - N + 1) / (endPos() - N + 1));
+  const k = Math.max(0, Math.floor(p));
+  return T[k] + (T[k + 1] - T[k]) * Math.max(0, p - k);
+}
+function posAt(t) {
+  const T = rp.time, N = T.length;
+  if (t <= T[0]) return 0;
+  if (t >= T[N - 1]) return N - 1 + (endPos() - N + 1) * Math.min(1, (t - T[N - 1]) / (TEND - T[N - 1]));
+  let lo = 0, hi = N - 1;
+  while (hi - lo > 1) { const c = (lo + hi) >> 1; if (T[c] <= t) lo = c; else hi = c; }
+  return lo + (t - T[lo]) / (T[hi] - T[lo] || 1);
+}
+
+// Slow motion: 1 while milestone k draws, easing to 0 on both sides
+function near(k, ramp) {
+  const d = rp.pos < k ? k - rp.pos : Math.max(0, rp.pos - k - WIN);
+  return 1 - smooth(d / ramp);
+}
+function targetRate() {   // flights per second
+  const base = 5 * st.speed, ramp = Math.max(5, base * 0.35);
+  let v = base;
+  for (const { m, k } of rp.ms) {
+    const lo = Math.min(base, (m.major ? 0.8 : 1.8) * st.speed / 2), e = near(k, ramp);
+    v = Math.min(v, base * Math.pow(lo / base, e));   // geometric: speed eases evenly by eye
+  }
+  return v;
+}
+function currentMs() {   // milestone card under the playhead
+  let hit = null;
+  for (const o of rp.ms) if (rp.pos >= o.k && rp.pos < o.k + WIN + 1.4) hit = o;
+  return hit;
+}
+function stepCine(dt) {   // returns true while the camera is still moving
+  let e = 0, w = 0, x = 0, y = 0, s = 0, r = 0;
+  if (rp.active && !rp.drag) for (const { m, k } of rp.ms) {
+    const f = rp.list[k];
+    if (!f.bb || !onScreen(f)) continue;
+    const q = near(k, 4) * (m.major ? 1 : 0.6);
+    if (q <= 0) continue;
+    const x0 = Math.max(0, PX(f.bb[0])), x1 = Math.min(view.w, PX(f.bb[2])), y0 = Math.max(0, PY(f.bb[1])), y1 = Math.min(view.h, PY(f.bb[3]));
+    const bw = Math.max(x1 - x0, 60), bh = Math.max(y1 - y0, 60);
+    e = Math.max(e, q); w += q;
+    x += q * (x0 + x1) / 2; y += q * (y0 + y1) / 2;
+    s += q * Math.max(1, Math.min(1.38, 0.62 * view.w / bw, 0.62 * view.h / bh)); r += q * (Math.hypot(bw, bh) / 2 + 70);
+  }
+  const a = calm.matches ? 1 : 1 - Math.exp(-dt / 260);
+  if (w > 0) {
+    const first = cine.e < 0.02 ? 1 : a;
+    cine.x += (x / w - cine.x) * first; cine.y += (y / w - cine.y) * first; cine.s += (s / w - cine.s) * first; cine.r += (r / w - cine.r) * first;
+  }
+  cine.e += (e - cine.e) * a;
+  const moving = Math.abs(e - cine.e) > 0.003;
+  if (!moving) cine.e = e;
+  const z = calm.matches ? 1 : 1 + (cine.s - 1) * cine.e, pane = map.getPane('mapPane').style;
+  // scale/translate stack on top of Leaflet's own transform; controls stay put
+  if (z > 1.0005) { pane.scale = z; pane.translate = `${cine.x * (1 - z)}px ${cine.y * (1 - z)}px`; }
+  else { pane.scale = ''; pane.translate = ''; }
+  return moving;
+}
+
+function play() {
+  syncList();
   if (!rp.list.length) return;
-  rp.on = true; rp.pos = 0; rp.done = 0; rp.hold = 0; rp.last = performance.now(); rp.shown = new Set();
-  st.upto = null;
-  $('#play').textContent = '❚❚';
-  clearCanvas(glow.acc); syncBloom();
-  requestAnimationFrame(tick);
+  if (!rp.active) {   // from the open flight, else from the start
+    const k = st.sel >= 0 ? rp.list.findIndex(f => f.i >= st.sel) : -1;
+    if (st.sel >= 0) selectFlight(-1, false);
+    rp.pos = k > 0 ? k : 0;
+    rp.active = true;
+  }
+  rp.on = true; rp.rate = 0;
+  const box = $('#mapwrap').getBoundingClientRect();
+  if (box.top < 0 || box.top > innerHeight * 0.5) $('#stage').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'end' });
+  playUI(); kick();
 }
-function stopReplay(finished) {
-  rp.on = false; $('#play').textContent = '▶';
-  if (!finished) { clearTimeout(toastT); $('#toast').classList.remove('show'); }
-  if (!finished && rp.list.length) {
-    const k = Math.min(rp.list.length - 1, Math.floor(rp.pos));
-    st.upto = rp.list[Math.max(0, k)].i;
-  } else st.upto = null;
-  redraw(); readout(); drawTimeline();
+function pause() { rp.on = false; playUI(); kick(); }
+function toggle() { rp.on ? pause() : play(); }
+function leave() { rp.on = rp.active = rp.drag = false; playUI(); kick(); }   // back to the whole log
+function seek(p) {
+  syncList();
+  if (!rp.list.length) return;
+  if (st.sel >= 0) selectFlight(-1, false);
+  rp.active = true; rp.pos = Math.max(0, Math.min(endPos(), p));
+  kick();
 }
+function playUI() {
+  const b = $('#play'); b.textContent = rp.on ? '❚❚' : '▶'; b.setAttribute('aria-label', rp.on ? 'pause' : 'play');
+  document.body.classList.toggle('playing', rp.on);
+  filtersBar();
+}
+// One loop for everything that moves; pointer events only set state, so a fast drag is one paint a frame.
+function kick() { if (!rp.raf) { rp.last = performance.now(); rp.raf = requestAnimationFrame(tick); } }
 function tick(now) {
-  if (!rp.on) return;
-  const dt = Math.min(100, now - rp.last); rp.last = now;
-  if (rp.hold > 0) rp.hold -= dt;
-  else rp.pos += dt / 1000 * 5 * st.speed;
-  const N = rp.list.length;
-  // commit finished flights to the accumulation canvas
-  const target = Math.max(0, Math.min(N, Math.floor(rp.pos - WIN)));
-  if (target > rp.done) {
-    const ctx = glow.acc.getContext('2d');
-    ctx.globalCompositeOperation = 'lighter';
-    for (let k = rp.done; k < target; k++) { const f = rp.list[k]; if (onScreen(f)) strokeFlight(ctx, f, baseAlpha(f), 1.1); }
-    ctx.globalCompositeOperation = 'source-over';
-    rp.done = target; syncBloom();
+  rp.raf = 0;
+  const dt = Math.max(0, Math.min(50, now - rp.last)); rp.last = now;
+  if (rp.on && !rp.drag) {
+    rp.rate += (targetRate() - rp.rate) * (1 - Math.exp(-dt / 160));
+    rp.pos += dt / 1000 * rp.rate;
+    if (rp.pos >= endPos()) { rp.on = rp.active = false; rp.pos = 0; playUI(); }
   }
-  // milestones
-  const cur = rp.list[Math.min(N - 1, Math.floor(rp.pos))];
-  for (const m of MS) {
-    if (!rp.shown.has(m.short) && cur && m.d <= cur.d) {
-      rp.shown.add(m.short);
-      if (rp.shown.size > 1 || m.d === cur.d) { toast(m); rp.hold = (m.major ? 2200 : 1100) / Math.sqrt(st.speed); }
-    }
-  }
-  drawTop(); readout(); drawTimeline();
-  if (rp.pos >= N + WIN) { rp.done = N; return stopReplay(true); }
-  requestAnimationFrame(tick);
+  const moving = stepCine(dt);
+  redraw(); card(); readout(); drawTimeline();
+  if (!rp.on) filtersBar();
+  if ((rp.on || moving) && !rp.raf) rp.raf = requestAnimationFrame(tick);
+}
+
+const sprites = {};
+function sprite(role) {   // glowing dot, drawn once per color
+  if (sprites[role]) return sprites[role];
+  const c = mkCanvas(), x = c.getContext('2d'), rgb = ROLE[role].rgb; c.width = c.height = 64;
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, '#fff'); g.addColorStop(0.16, '#fff'); g.addColorStop(0.24, `rgba(${rgb},.75)`); g.addColorStop(1, `rgba(${rgb},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return sprites[role] = c;
 }
 function drawReplayTop(ctx) {
-  const N = rp.list.length, hi = Math.min(N - 1, Math.floor(rp.pos));
-  ctx.globalCompositeOperation = 'lighter';
-  for (let k = rp.done; k <= hi; k++) {
-    const f = rp.list[k], prog = Math.min(1, (rp.pos - k) / WIN);
-    if (!onScreen(f)) continue;
-    const c = ROLE[f.role].rgb;
+  const N = rp.list.length, hi = Math.min(N - 1, Math.floor(rp.pos)), stars = new Set(rp.ms.map(o => o.k));
+  const one = (k, star) => {
+    const f = rp.list[k], age = rp.pos - k, prog = Math.min(1, age / WIN);
+    if (!onScreen(f)) return;
+    const c = ROLE[f.role].rgb, left = 1 - smooth((age - WIN) / FADE);   // 1 → 0 as it settles
     if (f.kind === 'dot') {   // local flight with no route: a ring at the field
       const x = PX(f.g.x[0]), y = PY(f.g.y[0]);
-      ctx.strokeStyle = `rgba(${c},${1 - prog})`; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, 4 + 26 * prog, 0, 7); ctx.stroke();
-      continue;
+      ctx.lineWidth = star ? 3 : 2; ctx.strokeStyle = `rgba(${c},${1 - prog})`;
+      ctx.beginPath(); ctx.arc(x, y, 4 + (star ? 60 : 26) * prog, 0, 7); ctx.stroke();
+      ctx.fillStyle = `rgba(${c},0.9)`; ctx.globalAlpha = baseAlpha(f); ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      if (star) { ctx.globalAlpha = left; ctx.drawImage(sprite(f.role), x - 24, y - 24, 48, 48); ctx.globalAlpha = 1; }
+      return;
     }
-    ctx.strokeStyle = `rgba(${c},0.95)`; ctx.lineWidth = 1.8;
-    if (f.kind === 'rt') ctx.setLineDash([4, 4]);
-    ctx.beginPath(); const m = tracePath(ctx, f, prog); ctx.stroke(); ctx.setLineDash([]);
-    if (prog < 1) {
-      const g = f.g, x = PX(g.x[m - 1]), y = PY(g.y[m - 1]);
-      ctx.fillStyle = '#fff'; ctx.shadowColor = `rgb(${c})`; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    const base = baseAlpha(f), dash = f.kind === 'rt';
+    if (star && left > 0) {   // halo
+      ctx.lineCap = ctx.lineJoin = 'round';
+      for (const [w, a] of [[13, 0.10], [6, 0.22]]) { ctx.strokeStyle = `rgba(${c},${a * left})`; ctx.lineWidth = w; ctx.beginPath(); tracePath(ctx, f, prog); ctx.stroke(); }
     }
+    ctx.strokeStyle = `rgba(${c},${base + (0.95 - base) * left})`; ctx.lineWidth = (1.1 + (star ? 1.9 : 0.7) * left) * (dash && !left ? 0.8 : 1);
+    if (dash) ctx.setLineDash([3, 5]);
+    ctx.beginPath(); tracePath(ctx, f, prog); ctx.stroke(); ctx.setLineDash([]);
+    if (prog < 1) { const r = star ? 20 : 12; ctx.drawImage(sprite(f.role), HEAD.x - r, HEAD.y - r, 2 * r, 2 * r); }
+  };
+  ctx.globalCompositeOperation = 'lighter';
+  for (let k = acc.n; k <= hi; k++) if (!stars.has(k)) one(k, false);
+  if (cine.e > 0.004) {   // spotlight: the rest of the map falls into the dark
+    ctx.globalCompositeOperation = 'source-over';
+    const R = cine.r, g = ctx.createRadialGradient(cine.x, cine.y, R * 0.55, cine.x, cine.y, R * 2.1), a = 0.8 * cine.e;
+    g.addColorStop(0, 'rgba(2,4,10,0)'); g.addColorStop(0.35, `rgba(2,4,10,${a * 0.45})`); g.addColorStop(0.7, `rgba(2,4,10,${a * 0.88})`); g.addColorStop(1, `rgba(2,4,10,${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, view.w, view.h);
+    ctx.globalCompositeOperation = 'lighter';
   }
+  for (let k = acc.n; k <= hi; k++) if (stars.has(k)) one(k, true);
   ctx.globalCompositeOperation = 'source-over';
 }
-let toastT = 0;
-function toast(m) {
-  const el = $('#toast');
-  el.querySelector('.t').textContent = m.label;
+let cardOn = null;
+function card() {
+  const o = rp.active ? currentMs() : null, m = o && o.m, el = $('#toast');
+  if (m === cardOn) return;
+  cardOn = m;
+  el.classList.toggle('show', !!m);
+  if (!m) return;
   const f = FL[m.i];
+  el.classList.toggle('major', m.major);
+  el.querySelector('.t').textContent = m.label;
   el.querySelector('.s').textContent = `${dlabel(m.d)} · ${fmt1(m.cum)} h` + (f && f.rt.length ? ' · ' + [...new Set(f.rt)].join(' ') : '');
-  el.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), m.major ? 2600 : 1500);
 }
 
 // ---------------------------------------------------------------- readout
@@ -577,28 +754,31 @@ function phaseAt(d) {
   for (const [s, name] of RATINGS) { const m = MS.find(x => x.short === s); if (m && d >= m.d) p = name; }
   return p;
 }
+let roHtml = '';
 function readout() {
-  let f, count;
-  if (rp.on) { const k = Math.min(rp.list.length - 1, Math.floor(rp.pos)); f = rp.list[Math.max(0, k)]; count = k + 1; }
-  else if (st.sel >= 0) { f = FL[st.sel]; }
-  else if (st.upto != null) { f = FL[st.upto]; }
-  else f = FL[FL.length - 1];
+  let f, count, h;
+  if (rp.active) {
+    const k = Math.min(rp.list.length - 1, Math.floor(rp.pos)), g = rp.list[k - 1];
+    f = rp.list[k]; count = k + 1;
+    const from = g ? g.cum : f.cum - f.tt;
+    h = from + (f.cum - from) * Math.min(1, rp.pos - k);   // hours roll up as the flight draws
+  } else f = st.sel >= 0 ? FL[st.sel] : FL[FL.length - 1];
   if (!f) return;
   const n = count || FL.filter(x => x.tt > 0 && x.i <= f.i).length;
-  $('#readout').innerHTML = `<div class="d">${dlabel(f.d)}</div><div class="h">${fmt1(f.cum)}<small> h</small></div>` +
+  const html = `<div class="d">${dlabel(f.d)}</div><div class="h">${fmt1(h == null ? f.cum : h)}<small> h</small></div>` +
     `<div class="f">flight ${fmt0(n)}</div><div class="ph">${phaseAt(f.d)}</div>`;
+  if (html !== roHtml) $('#readout').innerHTML = roHtml = html;
 }
 
 // ---------------------------------------------------------------- timeline
-let TL = null;
-function drawTimeline() {
-  const c = $('#tl'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight;
-  if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
-  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+let TL = null, tlBack = null;   // the chart itself is drawn once per size; frames only move the playhead
+function drawChart(W, H, dpr) {
+  const c = tlBack = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const t0 = Date.parse(FL[0].d), t1 = Date.parse(FL[FL.length - 1].d) + 864e5, max = D.stats.total;
   const padL = 8, padR = 8, top = 26, bot = H - 18;
   const X = t => padL + (t - t0) / (t1 - t0) * (W - padL - padR), Y = h => bot - h / max * (bot - top);
-  TL = { X, t0, t1, padL, padR, W };
+  TL = { X, Y, t0, t1, padL, padR, W, H, dpr };
   // rating bands
   const bands = [['student', FL[0].d]].concat(RATINGS.map(([s, n]) => [s, (MS.find(m => m.short === s) || {}).d]).filter(b => b[1]));
   bands.forEach((b, i) => {
@@ -614,59 +794,95 @@ function drawTimeline() {
   const grad = ctx.createLinearGradient(0, top, 0, bot); grad.addColorStop(0, '#f4c86a88'); grad.addColorStop(1, '#5ec8f211');
   ctx.beginPath(); ctx.moveTo(X(t0), bot);
   let lastH = 0;
-  for (const f of FL) { const x = X(Date.parse(f.d) + 432e5); ctx.lineTo(x, Y(lastH)); ctx.lineTo(x, Y(f.cum)); lastH = f.cum; }
+  for (const f of FL) { const x = X(f.ft); ctx.lineTo(x, Y(lastH)); ctx.lineTo(x, Y(f.cum)); lastH = f.cum; }
   ctx.lineTo(W - padR, Y(lastH)); ctx.lineTo(W - padR, bot); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
   ctx.beginPath(); lastH = 0; ctx.moveTo(X(t0), bot);
-  for (const f of FL) { const x = X(Date.parse(f.d) + 432e5); ctx.lineTo(x, Y(lastH)); ctx.lineTo(x, Y(f.cum)); lastH = f.cum; }
+  for (const f of FL) { const x = X(f.ft); ctx.lineTo(x, Y(lastH)); ctx.lineTo(x, Y(f.cum)); lastH = f.cum; }
   ctx.strokeStyle = '#f4c86a'; ctx.lineWidth = 1.4; ctx.stroke();
   // milestones
   ctx.font = '600 11px system-ui'; ctx.textBaseline = 'middle';
   TL.ms = [];
   let lastR = -1e9;
   for (const m of MS) {
-    const x = X(Date.parse(m.d) + 432e5), y = Y(m.cum);
+    const x = X(FL[m.i].ft), y = Y(m.cum);
     TL.ms.push({ x, y, m });
     ctx.fillStyle = m.major ? '#f4c86a' : '#8a95b4';
     ctx.beginPath(); ctx.arc(x, y, m.major ? 3.6 : 2.2, 0, 7); ctx.fill();
     const w = ctx.measureText(m.short).width;
     if (m.major && x - w / 2 > lastR + 3) { ctx.fillStyle = '#e9edf7'; ctx.fillText(m.short, x - w / 2, y - 10); lastR = x + w / 2; }
   }
-  // playhead
-  let f = null;
-  if (rp.on) f = rp.list[Math.min(rp.list.length - 1, Math.floor(rp.pos))];
-  else if (st.sel >= 0) f = FL[st.sel];
-  else if (st.upto != null) f = FL[st.upto];
-  if (f) {
-    const x = X(Date.parse(f.d) + 432e5);
-    ctx.fillStyle = '#ffffffcc'; ctx.fillRect(x - 0.75, 0, 1.5, H);
-    ctx.beginPath(); ctx.arc(x, Y(f.cum), 4, 0, 7); ctx.fill();
-  }
 }
-function tlPick(ev) {
-  const r = $('#tl').getBoundingClientRect(), x = ev.clientX - r.left;
-  const t = TL.t0 + (x - TL.padL) / (TL.W - TL.padL - TL.padR) * (TL.t1 - TL.t0);
-  let best = FL.length - 1;
-  for (let i = 0; i < FL.length; i++) if (Date.parse(FL[i].d) + 432e5 > t) { best = Math.max(0, i - 1); break; }
-  return best;
+function headAt() {   // playhead time and hours; parked at the end when the whole log is showing
+  if (rp.active) {
+    const k = Math.min(rp.list.length - 1, Math.floor(rp.pos)), t = timeAt(rp.pos);
+    return { t, h: hoursAt(t), f: rp.list[k] };
+  }
+  const f = FL[st.sel >= 0 ? st.sel : FL.length - 1];
+  return { t: st.sel >= 0 ? f.ft : TEND, h: f.cum, f };
+}
+function hoursAt(t) {
+  let lo = 0, hi = FL.length;
+  while (lo < hi) { const c = (lo + hi) >> 1; if (FL[c].ft <= t) lo = c + 1; else hi = c; }
+  return lo ? FL[lo - 1].cum : 0;
+}
+function drawTimeline() {
+  const c = $('#tl'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight;
+  if (!W) return;
+  if (!TL || TL.W !== W || TL.H !== H || TL.dpr !== dpr) { drawChart(W, H, dpr); c.width = tlBack.width; c.height = tlBack.height; }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(tlBack, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const p = headAt(), x = TL.X(p.t), y = TL.Y(p.h);
+  if (rp.active) { ctx.fillStyle = '#090d1aa6'; ctx.fillRect(x, 0, W - x, H); }   // still to come
+  ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, 0, 2, H);
+  ctx.fillStyle = '#f4c86a'; ctx.beginPath(); ctx.arc(x, y, rp.drag ? 9 : 7, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, rp.drag ? 4.5 : 3.5, 0, 7); ctx.fill();
+  const box = $('#tlbox'), pct = Math.round((p.t - TL.t0) / (TL.t1 - TL.t0) * 100);
+  if (box._v !== pct) { box._v = pct; box.setAttribute('aria-valuenow', pct); box.setAttribute('aria-valuetext', `${dlabel(p.f.d)}, ${fmt1(p.f.cum)} hours`); }
 }
 function initTimeline() {
-  const c = $('#tl');
-  let drag = false;
-  const scrub = ev => {
-    if (rp.on) stopReplay(false);
-    const i = tlPick(ev);
-    if (st.sel >= 0) selectFlight(-1, false);
-    st.upto = i; redraw(); readout(); drawTimeline();
+  const c = $('#tl'), tip = $('#tltip');
+  let down = null;
+  const at = ev => {
+    const r = c.getBoundingClientRect(), x = Math.max(TL.padL, Math.min(TL.W - TL.padR, ev.clientX - r.left));
+    return { x, y: ev.clientY - r.top, t: TL.t0 + (x - TL.padL) / (TL.W - TL.padL - TL.padR) * (TL.t1 - TL.t0) };
+  };
+  const label = q => {
+    tip.textContent = `${dlabel(new Date(q.t).toISOString().slice(0, 10))} · ${fmt1(hoursAt(q.t))} h`;
+    const w = tip.offsetWidth / 2 + 4; tip.style.left = Math.max(w, Math.min(TL.W - w, q.x)) + 'px'; tip.classList.add('show');
   };
   c.addEventListener('pointerdown', ev => {
-    const r = c.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-    const hit = (TL.ms || []).find(o => o.m.major && Math.hypot(o.x - x, o.y - 10 - y) < 12);
-    if (hit) { if (rp.on) stopReplay(false); st.upto = null; selectFlight(hit.m.i, true); return; }
-    drag = true; c.setPointerCapture(ev.pointerId); scrub(ev);
+    if (ev.button) return;
+    syncList(); if (!rp.list.length) return;
+    try { c.setPointerCapture(ev.pointerId); } catch (e) { /* stale pointer */ }
+    const q = at(ev); down = { x: q.x, moved: false }; rp.drag = true; label(q); seek(posAt(q.t));
   });
-  c.addEventListener('pointermove', ev => { if (drag) scrub(ev); });
-  c.addEventListener('pointerup', () => { drag = false; });
-  c.addEventListener('dblclick', () => { st.upto = null; redraw(); readout(); drawTimeline(); });
+  c.addEventListener('pointermove', ev => {
+    const q = at(ev);
+    if (down) { if (Math.abs(q.x - down.x) > 3) down.moved = true; seek(posAt(q.t)); }
+    if (down || ev.pointerType === 'mouse') label(q);
+  });
+  const up = ev => {
+    if (!down) return;
+    const tap = !down.moved && ev.type === 'pointerup', q = at(ev); down = null; rp.drag = false; rp.rate = 0;
+    if (tap) {   // a tap on a milestone lands on it: mid-draw when paused, just ahead when playing
+      const hit = TL.ms.filter(o => Math.abs(o.x - q.x) < (o.m.major ? 12 : 5) && Math.abs(o.y - (o.m.major ? 6 : 0) - q.y) < 16).sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0];
+      const o = hit && rp.ms.find(r => r.m === hit.m);
+      if (o) seek(rp.on ? o.k - 2 : o.k + WIN * 0.98);
+    }
+    tip.classList.remove('show');
+    kick();
+  };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('pointerleave', () => { if (!down) tip.classList.remove('show'); });
+  c.addEventListener('dblclick', leave);
+}
+function nudge(d, far) {   // keyboard: a flight at a time, or milestone to milestone
+  syncList(); if (!rp.list.length) return;
+  const p = rp.active ? rp.pos : endPos();
+  if (!far) return seek(Math.round(p) + d);
+  const stops = rp.ms.map(o => o.k + WIN * 0.98);
+  seek(d > 0 ? (stops.find(k => k > p + 0.1) ?? endPos()) : (stops.reverse().find(k => k < p - 0.1) ?? 0));
 }
 
 // ---------------------------------------------------------------- selection
@@ -679,8 +895,8 @@ function boundsOf(list) {
 let profAnim = 0;
 function selectFlight(i, fly) {
   cancelAnimationFrame(profAnim); probe = null;
-  if (i >= 0) { clearTimeout(toastT); $('#toast').classList.remove('show'); }
   st.sel = i;
+  if (i >= 0 && rp.active) leave();
   document.querySelectorAll('tr.f.sel').forEach(r => r.classList.remove('sel'));
   const box = $('#sel');
   if (i < 0) { box.classList.remove('show'); redraw(); readout(); drawTimeline(); return; }
@@ -723,8 +939,8 @@ function selectFlight(i, fly) {
       <div class="btns">${f.kind === 'trk' ? '<button class="btn gold" id="fly">▶ fly it</button>' : ''}<button class="btn" id="close">✕</button></div>
     </div>`;
   box.classList.add('show');
-  $('#prev').onclick = () => step(-1);
-  $('#next').onclick = () => step(1);
+  $('#prev').onclick = () => step(1);   // the log lists newest first
+  $('#next').onclick = () => step(-1);
   $('#close').onclick = () => selectFlight(-1, false);
   if (f.kind === 'trk') { $('#fly').onclick = () => flyIt(f); initProfile(f); }
   if (fly && f.bb) {
@@ -807,13 +1023,15 @@ function filtersBar() {
   const el = $('#filters'), parts = [];
   if (st.tail) parts.push(`<span class="chip on" data-x="tail">${st.tail} ✕</span>`);
   if (st.day) parts.push(`<span class="chip on" data-x="day">${dlabel(st.day)} ✕</span>`);
-  if (st.upto != null && !rp.on) parts.push(`<span class="chip on" data-x="upto">through ${dlabel(FL[st.upto].d)} ✕</span>`);
-  el.innerHTML = parts.join('');
-  el.querySelectorAll('.chip').forEach(c => c.onclick = () => { st[c.dataset.x] = null; refresh(true); });
+  if (rp.active && !rp.on) parts.push(`<span class="chip on" data-x="head">through ${dlabel(rp.list[Math.min(rp.list.length - 1, Math.floor(rp.pos))].d)} ✕</span>`);
+  const html = parts.join('');
+  if (html === el._html) return;
+  el.innerHTML = el._html = html;
+  el.querySelectorAll('.chip').forEach(c => c.onclick = () => { if (c.dataset.x === 'head') return leave(); st[c.dataset.x] = null; refresh(true); });
 }
 function refresh(refit) {
-  if (rp.on) stopReplay(false);
-  legend(); filtersBar(); renderLog(); fleetBars(); redraw(); readout(); drawTimeline();
+  rp.on = false; syncList();   // the playhead keeps its date
+  legend(); playUI(); renderLog(); fleetBars(); kick();
   if (refit) fitVisible();
 }
 function fitVisible() {
@@ -860,7 +1078,7 @@ function ladder() {
     return `<div class="rung ${m.major ? 'major' : ''}" data-i="${m.i}"><div class="d num">${dlabel(m.d)}</div>` +
       `<div class="lab">${m.label}<small>${esc(where)}${f.ac ? ' · ' + f.ac : ''}</small></div><div class="h num">${fmt1(m.cum)} h · day ${fmt0(days)}</div></div>`;
   }).join('');
-  $('#ladder').querySelectorAll('.rung').forEach(r => r.onclick = () => { st.upto = null; selectFlight(+r.dataset.i, true); $('#mapwrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('#ladder').querySelectorAll('.rung').forEach(r => r.onclick = () => { selectFlight(+r.dataset.i, true); $('#mapwrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 
 function calendar() {
@@ -903,7 +1121,7 @@ function calendar() {
   $('#cal').onclick = ev => {
     const d = ev.target.dataset && ev.target.dataset.d;
     if (!d || !byDay[d]) return;
-    st.day = st.day === d ? null : d; st.upto = null; selectFlight(-1, false);
+    leave(); st.day = st.day === d ? null : d; selectFlight(-1, false);
     refresh(true); calendar();
     if (st.day) $('#mapwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -915,7 +1133,7 @@ function fleetBars() {
   $('#fleet').innerHTML = ac.map(([k, a]) => `<div class="row ${st.tail === k ? 'on' : ''}" data-t="${k}"><div class="num">${k}</div>` +
     `<div class="bar"><b style="width:${Math.max(2, a.h / mx * 100)}%"></b><span>${esc(a.type)} · ${a.n} flights</span></div><div class="n num">${fmt1(a.h)} h</div></div>`).join('');
   $('#fleet').querySelectorAll('.row').forEach(r => r.onclick = () => {
-    st.tail = st.tail === r.dataset.t ? null : r.dataset.t; st.upto = null; selectFlight(-1, false); refresh(true);
+    leave(); st.tail = st.tail === r.dataset.t ? null : r.dataset.t; selectFlight(-1, false); refresh(true);
     $('#mapwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
@@ -961,6 +1179,7 @@ function initMap() {
   }).addTo(map);
   map.createPane('labels'); map.getPane('labels').style.zIndex = 420; map.getPane('labels').style.pointerEvents = 'none';
   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png' + key, { subdomains: 'abcd', maxZoom: 16, pane: 'labels', opacity: 0.45 }).addTo(map);
+  map.createPane('hero'); map.getPane('hero').style.zIndex = 430; map.getPane('hero').style.pointerEvents = 'none';
   map.createPane('apts'); map.getPane('apts').style.zIndex = 450;
   const rend = L.canvas({ pane: 'apts' });
   for (const [id, a] of Object.entries(D.airports)) {
@@ -983,15 +1202,16 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
   readout(); drawTimeline();
   $('#speed').innerHTML = [1, 2, 4, 8].map(v => `<span class="chip ${st.speed === v ? 'on' : ''}" data-v="${v}">×${v}</span>`).join('');
   $('#speed').querySelectorAll('.chip').forEach(c => c.onclick = () => { st.speed = +c.dataset.v; $('#speed').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); });
-  $('#play').onclick = startReplay;
+  $('#play').onclick = toggle;
   $('#q').oninput = e => { st.q = e.target.value; renderLog(); };
-  $('#logbody').onclick = e => { const tr = e.target.closest('tr.f'); if (!tr) return; const i = +tr.dataset.i; if (st.upto != null) { st.upto = null; filtersBar(); } selectFlight(st.sel === i ? -1 : i, true); };
+  $('#logbody').onclick = e => { const tr = e.target.closest('tr.f'); if (!tr) return; const i = +tr.dataset.i; selectFlight(st.sel === i ? -1 : i, true); };
   document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') return;
+    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.leaflet-container')) return;
+    if (st.sel < 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { nudge(e.key === 'ArrowLeft' ? -1 : 1, e.shiftKey); e.preventDefault(); return; }
     if (e.key === 'ArrowLeft' && st.sel >= 0) { step(1); e.preventDefault(); }
     if (e.key === 'ArrowRight' && st.sel >= 0) { step(-1); e.preventDefault(); }
-    if (e.key === 'Escape') selectFlight(-1, false);
-    if (e.key === ' ' && e.target === document.body) { startReplay(); e.preventDefault(); }
+    if (e.key === 'Escape') { if (st.sel >= 0) selectFlight(-1, false); else leave(); }
+    if (e.key === ' ' && (e.target === document.body || e.target.id === 'tlbox')) { toggle(); e.preventDefault(); }
   });
   window.addEventListener('resize', () => drawTimeline());
   const a = D.stats;
