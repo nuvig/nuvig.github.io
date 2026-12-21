@@ -235,6 +235,46 @@ The climb / final / pattern sub-tools mirror `kanp-ops.js` detection logic — i
 field contact is classified there, check all four (`kanp-conflict.js` is about aircraft pairs, not
 field contacts, and doesn't care).
 
+### Pattern vs Weather (patternwx.html)
+
+`patternwx.html` + `js/patternwx.js` (2026-12-21, Jesse asked for "a page exploring traffic data in the
+pattern versus various weather conditions"): every hour of KANP traffic beside the KNAK METAR for that
+hour. Reads **one document, `patternwx.json` on the `patternwx-data` branch**
+(`SITE.tracker.patternwxBase`, hard-coded fallback in the script; localStorage `kanp_patternwx_base`
+overrides), compiled hourly at :43 by `.github/workflows/patternwx.yml` → **`scripts/build_patternwx.py`**
+(stdlib, imports `build_rush.py` for fetching / local time / day classes; same per-day incremental +
+force-pushed single commit as rush-data). The workflow checks out main for `data/wx/fieldobs/` — the
+join happens in the script, the page fetches nothing else. Shapes in the script's docstring.
+
+- **Per hour:** ops (FAA count, go-around = 2), arrivals / departures / go-arounds, pattern laps,
+  aircraft with a field contact, ops per runway; METAR = newest KNAK at or before :30, ≤ 90 min old.
+  Hours with fewer than `COV_MIN` (3) aircraft anywhere are outages and left out, as are hours the
+  snapshot hadn't finished and hours with no METAR (`skip` counts each). `sun` (elevation at mid-hour)
+  drives the Daylight chip.
+- **The detector is `kanp-ops.js`'s, ported, with three fixes found in the archive** (each in the
+  docstring and `--selftest`): (1) at-field fixes must also sit within `XT_NM` 0.3 nm of the extended
+  centreline — ADS-B altitude is pressure altitude, so on a 30.2 inHg morning (2026-08-29) the ~900 ft
+  MSL downwind 0.7 nm abeam read 600 ft and scored a phantom opposite-runway "go-around" between every
+  real lap (daylight go-arounds over the archive fell 1,229 → 763 with the gate and merge, and the
+  runway split sharpened);
+  (2) contacts < 60 s apart merge (a stray fix past 0.8 nm split a roll into two); (3) the airborne-
+  context scan stops at the neighbouring contact (a parked transponder's late ground fix read as a
+  second arrival). **The Traffic Study ops tool and its siblings still have (1)–(3)** — not changed
+  here. **Laps** are `build_notables.py`'s rule plus one condition: something airborne away from the
+  field between the two contacts — a full-stop taxi-back (no T&Gs at KANP) otherwise counted as a lap,
+  and so does notables' "most laps in a session" record.
+- **Page:** chips (show ops / laps / aircraft · per hour / vs usual · daylight / all · all / weekdays /
+  weekends · 30 / 90 d / all, persisted in `patternwx_ui`); two wind roses (16 sectors × calm + five
+  speed bands, KNAK °true, runway ends labelled where the wind favours them — 30 at 287°): mean metric
+  per hour and RWY 30 vs 12 share of ops; eight condition bar charts (wind, gust, crosswind — same
+  magnitude on either end of a single runway, VRB left out — ceiling, visibility, flight category,
+  temperature °F, present weather; KNAK reports no TS, so TS rides with RA); hours-flown table, top 25
+  by a sort chip. **Everything cross-filters:** a rose cell or a bar narrows every other chart and the
+  table, never its own; filters show as chips under the chip row. **"vs usual"** = a bin's total over
+  what the same hours averaged for that local hour of day × weekday/weekend over the selected range
+  and hours, so time of day and day of week drop out (season doesn't). Rose cells under 3 h / 4 ops and
+  bars under 5 h are drawn empty / faint. `window.PatternWx._data()` / `_rows()` for headless checks.
+
 ## Data flow (tracker)
 
 Pi is the sole pipeline: `collector.py` polls the public ADS-B feeds every 3 s → SQLite

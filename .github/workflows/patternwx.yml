@@ -1,0 +1,62 @@
+# Pattern vs Weather compile — the data behind patternwx.html.
+# scripts/build_patternwx.py reads the Pi exporter's per-day snapshots on the
+# traffic-data branch (KANP field contacts, go-arounds, pattern laps and
+# runway per local hour) and joins each hour to the KNAK METAR from the
+# weather archive on main (data/wx/fieldobs/, checked out below).
+#
+# Published to the `patternwx-data` branch as a SINGLE force-pushed commit
+# that carries the whole tree forward (the rush-data pattern): the previous
+# commit is checked out first, the script recompiles only the days whose
+# source changed, and the result replaces the branch. Nothing on main grows.
+
+name: Pattern vs weather
+
+on:
+  schedule:
+    - cron: '43 * * * *'   # hourly, after wxarchive :18 has filed the :54 KNAK ob; clear of :08 :28 :38 :48
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: patternwx
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the patternwx-data branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git ls-remote --exit-code --heads origin patternwx-data >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch patternwx-data \
+              "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" patternwx
+            rm -rf patternwx/.git
+          else
+            echo "no patternwx-data branch yet — compiling from scratch"
+            mkdir -p patternwx
+          fi
+
+      - name: Compile
+        run: python3 scripts/build_patternwx.py --out patternwx || echo "::warning::build_patternwx.py reported problems (see the log); publishing what it wrote"
+
+      - name: Publish to the patternwx-data branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd patternwx
+          if [ ! -f patternwx.json ]; then echo "nothing written"; exit 0; fi
+          git init -q -b patternwx-data
+          git config user.name  "wx-archive[bot]"
+          git config user.email "wx-archive[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "patternwx: compile $(date -u +'%Y-%m-%d %H:%MZ')"
+          git push -q --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" \
+            patternwx-data

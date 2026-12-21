@@ -45,6 +45,12 @@ into the repo on a schedule.
     busiest day at Lee). Reads
     `notables.json` from the `notables-data` branch, compiled hourly by
     `scripts/build_notables.py`.
+- `patternwx.html` — Pattern vs Weather: KANP ops, go-arounds and pattern laps
+  per hour beside the KNAK METAR — wind roses (traffic and runway in use by
+  direction × speed), gusts, crosswind, ceiling, visibility, category,
+  temperature, present weather, cross-filtered, plus the hours flown. Reads
+  `patternwx.json` from the `patternwx-data` branch, compiled hourly by
+  `scripts/build_patternwx.py`.
 
 **Weather** (KANP / DC area)
 
@@ -142,6 +148,10 @@ into the repo on a schedule.
   snapshots into the Airline Traffic tab's `rush-data` branch every hour.
 - `.github/workflows/notables.yml` → `scripts/build_notables.py` does the
   same for the Notables tab's `notables-data` branch.
+- `.github/workflows/patternwx.yml` → `scripts/build_patternwx.py` counts
+  KANP field contacts per hour from the same snapshots and joins each hour to
+  the KNAK METAR in `data/wx/fieldobs/`, for Pattern vs Weather's
+  `patternwx-data` branch.
 - The page tries the Pi first and falls back to the GitHub snapshots
   (`js/kanp-static.js`), which is what happens off the LAN. Snapshots are up
   to an hour stale.

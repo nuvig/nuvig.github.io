@@ -78,7 +78,7 @@ A new page, pipeline or script gets an entry in the matching doc.
 |---|---|
 | `docs/site.md` | index, tools, sitemap, changelog, feed, 404 |
 | `docs/toys.md` | bubbles, slime, fireworks, glow, watercycle, fugue, mural, zoey, kristina, hunter |
-| `docs/tracker.md` | kanp.html tabs (`js/kanp*.js`), tracker data flow |
+| `docs/tracker.md` | kanp.html tabs (`js/kanp*.js`), patternwx (pattern vs weather), tracker data flow |
 | `docs/explainers.md` | procedures, aircraft, alternates, power, eights, instruments, airlab, pressure, storm, tunnel, skew-t, knowledge, sfra, terps, sequencing; knowledge-map build |
 | `docs/notam.md` | notam.html, notamarchive, locations build |
 | `docs/weather.md` | weather, sky, sky2, wx3d, discussion, wxai, almanac, storms, afd, surface |

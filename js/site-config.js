@@ -72,6 +72,13 @@ const SITE = {
     // overrides it.
     notablesBase: 'https://raw.githubusercontent.com/nuvig/nuvig.github.io/notables-data',
 
+    // Where the Pattern vs Weather compile lives (patternwx.json on the
+    // patternwx-data branch, written hourly by .github/workflows/patternwx.yml
+    // → scripts/build_patternwx.py from the snapshots above + the KNAK
+    // METARs in data/wx/fieldobs). localStorage `kanp_patternwx_base`
+    // overrides it.
+    patternwxBase: 'https://raw.githubusercontent.com/nuvig/nuvig.github.io/patternwx-data',
+
     // Prefix for localStorage keys. Changing it discards saved settings
     // (API base, observed-aircraft notes) on visitors' browsers.
     storagePrefix: 'kanp',
