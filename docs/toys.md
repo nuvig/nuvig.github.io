@@ -123,6 +123,7 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   including first legs ForeFlight didn't record. The 2026-12-21 export was thinned to one fix per 4 s,
   so the build puts a curve through turns and the page draws curves from zoom 12; the script now keeps
   every fix. Each track carries `src` (`ff`/`adsb`); untracked flights draw as dashed logbook routes.
+  `src: kml` = a one-off ADS-B KML kept with the build (first solo, 2024-08-27).
   **Playback (2026-12-21):** one playhead (`rp.pos`, fractional flights) drives play, pause and scrub;
   the camera, cards and hours all derive from it, so a scrub never cancels playback. Milestones never
   stop the clock: `targetRate()` eases into slow motion around them, with a spotlight and push-in on
@@ -130,6 +131,11 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   snapshots every few dozen (`paintAcc`), so a jump doesn't redraw the log. Map + timeline (`#stage`)
   run wider than the column, and the page around them dims while playing. Keys: space, ←/→ one flight,
   shift+←/→ milestones, Esc.
+  **Moments (`moments()`):** what playback slows for = the JSON's milestones + long flights (150 to 400 nm
+  out, or 4 h+; card = farthest field and hours) + "The grind" (first week with 8 instructing flights).
+  A flight that doesn't fit the view pulls the camera back: tiles for the home view don't reach that far,
+  so a `.wide` layer (z7 CARTO tiles 33-41 × 45-51 plus the whole log on its own canvas) fades in as the
+  map pane scales down. The timeline's "the grind" bracket runs CFI → end of log.
 - `design.html` + `css/design.css` + `js/design.js` — Design Specimens (2026-11-06): a design
   showcase, not an aviation tool. Hero is a split-flap departures board (one WAAPI half-turn per
   flap, per-column drums — digits-only for the row numbers and clock so they don't crawl through
