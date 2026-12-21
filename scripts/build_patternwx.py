@@ -34,8 +34,10 @@ kanp-ops.js, each found in the archive:
     split a landing roll into two go-arounds 9 s apart);
   · the context scan stops at the neighbouring contact. kanp-ops.js looks
     past it, so a parked transponder whose next ground fix comes > GAP_S
-    after the landing roll reads there as a second arrival. Laps are build_notables.py's: a contact
-≤ LAP_GAP_S after the same aircraft's previous one, with every fix between
+    after the landing roll reads there as a second arrival.
+
+Laps are build_notables.py's: a contact ≤ LAP_GAP_S after the same
+aircraft's previous one, with every fix between
 inside LAP_NM / LAP_FT and no stop at the field longer than LAP_STOP_S — one
 closed circuit, counted in the hour of the contact that ends it — plus one
 condition notables doesn't have: some fix between the two must be airborne
@@ -54,6 +56,43 @@ A day file (days/YYYY-MM-DD.json):
       r12/r30  ops (FAA count) attributed to each runway
   done  hours the snapshot had fully covered when it was written (24 for a
         finished day)
+  ac    [[reg, type], …] the aircraft its pieces point at
+  p     [piece, …] (below)
+
+Pieces — the track cut into what was flown around the field, for the map
+and the per-lap measurements. A session is a run of fixes inside the
+pattern area (BOX_NM, BOX_FT pressure altitude, ground included; gaps up to
+SESS_GAP_S) holding at least one contact; it is cut at the fix of each
+contact nearest the field:
+  in    box entry → first contact (an arrival or go-around)
+  lap   contact → next contact, when that contact closes a lap
+  x     contact → next contact, airborne between but not a lap (longer
+        than LAP_GAP_S, or a stop over LAP_STOP_S before it)
+  out   last contact → box exit (a departure or go-around)
+A piece: [t, kind, rwy, ck, ac, dur, dw, tpa, fin, gsf, ext, geom]
+  t     the contact the piece is measured against: its first fix for
+        in / lap / x (the approach), its last for out (the climb-out)
+  rwy   that contact's runway · ck its kind (arr / ga / dep) · ac index
+        into ac · dur s, lap / x only
+  dw    downwind offset, nm left of the centreline (median over the abeam
+        window, |along| ≤ ABEAM, heading for the approach end); null when
+        the piece has no left downwind (straight-in, right base)
+  tpa   highest pressure altitude on that downwind, ft — the page corrects
+        it with the hour's altimeter
+  fin   final length, nm: how far out the aircraft was aligned (|cross| ≤
+        FIN_XT) before the contact · gsf median ground speed on final
+        (0.2–1.0 nm out, fixes under 30 kt left out: a squat switch that
+        never reports ground), kt
+  ext   upwind length, nm past the field before the first turn off the
+        centreline (|cross| > UP_XT), lap / x / out only
+  geom  flat ints [x, y, a, dx, dy, da, …]: nm east / north of the field in
+        Q_NM steps and pressure altitude in 20 ft steps (ground 0), delta
+        coded after a SIMPL_NM Douglas-Peucker pass — the map's copy; the
+        measurements above come from every fix
+The runway frame is kanp-pattern.js's: along = nm along the extended
+centreline, + on the approach side; cross = nm, + left of the landing
+direction, so KANP's left traffic sits at cross > 0 on either runway.
+Helicopters are left out of pieces.
 
 patternwx.json (what the page reads):
 
@@ -70,9 +109,15 @@ patternwx.json (what the page reads):
         wx   present-weather groups ("-RA BR"), "" none
         sun  sun elevation at mid-hour, degrees
         mt   the METAR's time, epoch s
+        alt  altimeter, hundredths of inHg
   rows [[…], …]   every covered hour that has a METAR, oldest first
   days {date: wk|sat|sun|hol}
   skip {outage, nometar, partial}   hours left out, and why
+
+tracks.json (the map): generated, v, ref [lat, lon] (the field point x / y
+are measured from), r_nm (earth radius the offsets use), q (Q_NM), aq (20
+ft), cols (piece slots), ac [[reg, type], …], p [piece, …] oldest first, ac
+re-indexed; only pieces in hours patternwx.json kept.
 
 The METAR for an hour is the newest KNAK report at or before half past
 (the :54 routine of the hour before, or a SPECI inside the first half),
@@ -89,11 +134,12 @@ import urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_rush as BR  # noqa: E402
+from build_notables import HELI_TYPES  # noqa: E402
 
 SRC = os.environ.get(
     "PATTERNWX_SRC", "https://raw.githubusercontent.com/nuvig/nuvig.github.io/traffic-data/v2")
 WX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "wx")
-VERSION = 1
+VERSION = 2
 KANP_LAT, KANP_LON = BR.KANP_LAT, BR.KANP_LON
 STATION = "KNAK"
 
@@ -111,6 +157,16 @@ LAP_NM, LAP_FT = 3.0, 1800
 LAP_STOP_S = 600
 COV_MIN = BR.COV_MIN
 MT_MAX_AGE_S = 5400          # a METAR older than this at half past doesn't speak for the hour
+# Pieces (the map and the per-lap measurements).
+BOX_NM, BOX_FT = 3.0, 2500   # the pattern area a session is cut from
+SESS_GAP_S = 180             # in-box fixes further apart than this end a session
+SIMPL_NM = 0.004             # map geometry: Douglas-Peucker tolerance (~7 m)
+Q_NM = 0.002                 # map geometry: position step (~4 m)
+AQ_FT = 20                   # map geometry: altitude step
+DW_MIN, DW_MAX = 0.25, 2.0   # downwind |cross| band, nm (kanp-pattern.js)
+ABEAM = 0.8                  # downwind measured over |along| ≤ this
+FIN_XT = 0.2                 # final: aligned while |cross| ≤ this
+UP_XT = 0.25                 # upwind: ends at the first fix with |cross| over this
 
 R_EARTH_NM = 3440.065
 COS_LAT = math.cos(math.radians(KANP_LAT))
@@ -210,12 +266,170 @@ def laps_of(pts, cons):
     return out
 
 
+def rframe(x, y, rwy):
+    """(along, cross) in the runway frame of rwy (see the module docstring)."""
+    h = math.radians(RWY_AXIS if rwy == RWY_NAMES[0] else RWY_AXIS + 180)
+    ux, uy = math.sin(h), math.cos(h)
+    return -(x * ux + y * uy), -x * uy + y * ux
+
+
+def dp_keep(P, eps):
+    """Indices Douglas-Peucker keeps at tolerance eps (nm)."""
+    n = len(P)
+    if n < 3:
+        return list(range(n))
+    keep = [False] * n
+    keep[0] = keep[-1] = True
+    stack = [(0, n - 1)]
+    while stack:
+        a, b = stack.pop()
+        ax, ay = P[a]
+        dx, dy = P[b][0] - ax, P[b][1] - ay
+        L = math.hypot(dx, dy)
+        best, bi = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = P[i][0] - ax, P[i][1] - ay
+            d = abs(dy * px - dx * py) / L if L > 1e-9 else math.hypot(px, py)
+            if d > best:
+                best, bi = d, i
+        if best > eps:
+            keep[bi] = True
+            stack.append((a, bi))
+            stack.append((bi, b))
+    return [i for i in range(n) if keep[i]]
+
+
+def _median(v):
+    v = sorted(v)
+    n = len(v)
+    return None if not n else (v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2)
+
+
+def approach_metrics(pts, P, a, c):
+    """Downwind offset, its peak altitude, final length and final GS for the
+    approach into contact c, from fixes a.. (every fix, no thinning)."""
+    rwy = c["rwy"]
+    m = min(range(c["i0"], c["i1"] + 1), key=lambda k: c["D"][k])
+    F = [rframe(*P[k], rwy) for k in range(a, m + 1)]
+    dw, alts, span = [], [], []
+    for j in range(1, len(F)):
+        al, cr = F[j]
+        if DW_MIN <= cr <= DW_MAX and abs(al) <= ABEAM and al > F[j - 1][0]:
+            dw.append(cr)
+            span.append(al)
+            if pts[a + j][3] is not None and pts[a + j][3] >= 100 and pts[a + j][5] != 1:
+                alts.append(pts[a + j][3])        # (a stuck encoder reads 0)
+    ok = len(dw) >= 3 and max(span) - min(span) >= 0.5
+    fin, gs = None, []
+    j = len(F) - 1
+    while j >= 0 and abs(F[j][1]) <= FIN_XT and F[j][0] >= -0.1:
+        al = F[j][0]
+        fin = al if fin is None else max(fin, al)
+        g = pts[a + j][4]
+        if 0.2 <= al <= 1.0 and g is not None and g >= 30 and pts[a + j][5] != 1:
+            gs.append(g)
+        j -= 1
+    return {"dw": round(_median(dw), 3) if ok else None,
+            "tpa": max(alts) if ok and alts else None,
+            "fin": round(fin, 2) if fin is not None and fin > 0.1 else None,
+            "gsf": round(_median(gs)) if len(gs) >= 3 else None}
+
+
+def upwind_ext(pts, P, c, b):
+    """nm past the field along the runway before the first turn off it."""
+    rwy = c["rwy"]
+    m = min(range(c["i0"], c["i1"] + 1), key=lambda k: c["D"][k])
+    ext = None
+    for k in range(m, b + 1):
+        al, cr = rframe(*P[k], rwy)
+        if abs(cr) > UP_XT:
+            break
+        ext = -al if ext is None else max(ext, -al)
+    return round(ext, 2) if ext is not None and ext > 0.8 else None
+
+
+def geom(pts, P, a, b):
+    idx = list(range(a, b + 1))
+    keep = dp_keep([P[k] for k in idx], SIMPL_NM)
+    out, px, py, pa = [], 0, 0, 0
+    for n, j in enumerate(keep):
+        k = idx[j]
+        x, y = round(P[k][0] / Q_NM), round(P[k][1] / Q_NM)
+        al = 0 if pts[k][5] == 1 or pts[k][3] is None else max(0, round(pts[k][3] / AQ_FT))
+        out += [x, y, al] if n == 0 else [x - px, y - py, al - pa]
+        px, py, pa = x, y, al
+    return out
+
+
+def pieces_of(pts, cons, laps):
+    """Cut one track's sessions around the field into pieces (docstring)."""
+    if not cons:
+        return []
+    P = [xy(p[1], p[2]) for p in pts]
+    D = cons[0]["D"]
+    inbox = [D[i] <= BOX_NM and (p[3] is None or p[3] <= BOX_FT) for i, p in enumerate(pts)]
+    sessions = []
+    for i in range(len(pts)):
+        if not inbox[i]:
+            continue
+        if sessions and pts[i][0] - pts[sessions[-1][1]][0] <= SESS_GAP_S:
+            sessions[-1][1] = i
+        else:
+            sessions.append([i, i])
+    lapset = set(laps)
+    nearest = [min(range(c["i0"], c["i1"] + 1), key=lambda k: D[k]) for c in cons]
+    air = [p[5] != 1 for p in pts]
+    out = []
+    for s0, s1 in sessions:
+        js = [j for j in range(len(cons)) if s0 <= nearest[j] <= s1]
+        if not js:
+            continue
+        j = js[0]
+        c = cons[j]
+        a = next((k for k in range(s0, c["i0"]) if air[k]), None)
+        if c["kind"] in ("arr", "ga") and a is not None and c["rwy"]:
+            out.append(("in", a, nearest[j], j, None))
+        for j0, j1 in zip(js, js[1:]):
+            a, b = nearest[j0], nearest[j1]
+            if not any(air[k] and D[k] > OPS_NEAR_NM for k in range(a, b)):
+                continue                          # taxi-back
+            if cons[j1]["rwy"]:
+                out.append(("lap" if j1 in lapset else "x", a, b, j1, j0))
+        j = js[-1]
+        c = cons[j]
+        b = next((k for k in range(s1, c["i1"], -1) if air[k]), None)
+        if c["kind"] in ("dep", "ga") and b is not None and c["rwy"]:
+            out.append(("out", nearest[j], b, None, j))
+    res = []
+    for kind, a, b, je, js_ in out:
+        if b - a < 2:
+            continue
+        rec = {"kind": kind, "a": a, "b": b}
+        if je is not None:
+            ce = cons[je]
+            rec.update(approach_metrics(pts, P, a, ce), t=pts[ce["i0"]][0], rwy=ce["rwy"],
+                       ck=ce["kind"])
+        if js_ is not None:
+            cs = cons[js_]
+            rec["ext"] = upwind_ext(pts, P, cs, b)
+            if je is None:
+                rec.update(t=pts[cs["i1"]][0], rwy=cs["rwy"], ck=cs["kind"])
+        rec["dur"] = pts[b][0] - pts[a][0] if kind in ("lap", "x") else None
+        rec["geom"] = geom(pts, P, a, b)
+        res.append(rec)
+    return res
+
+
+PIECE_COLS = ["t", "k", "rwy", "ck", "ac", "dur", "dw", "tpa", "fin", "gsf", "ext", "g"]
+
+
 def compile_day(day):
     """Per-hour counts for one snapshot day (see the module docstring)."""
     cov = [set() for _ in range(24)]
     H = [[0] * 9 for _ in range(24)]     # cov arr dep ga unk laps ac r12 r30
     ac = [set() for _ in range(24)]
     slot = {"arr": 1, "dep": 2, "ga": 3, "unk": 4}
+    acs, aci, pieces = [], {}, []
     for t in day.get("tracks", []):
         pts = t.get("points") or []
         if not pts:
@@ -240,8 +454,19 @@ def compile_day(day):
                 H[h][7] += w
             elif c["rwy"] == RWY_NAMES[1]:
                 H[h][8] += w
-        for j in laps_of(pts, cons):
+        laps = laps_of(pts, cons)
+        for j in laps:
             H[BR.local(pts[cons[j]["i0"]][0]).hour][5] += 1
+        ty = (t.get("type") or "").strip()
+        if ty in HELI_TYPES:
+            continue
+        key = ((t.get("reg") or t["hex"]).strip(), ty)
+        for pc in pieces_of(pts, cons, laps):
+            if key not in aci:
+                aci[key] = len(acs)
+                acs.append(list(key))
+            pieces.append([pc["t"], pc["kind"], pc["rwy"], pc["ck"], aci[key], pc["dur"], pc.get("dw"),
+                           pc.get("tpa"), pc.get("fin"), pc.get("gsf"), pc.get("ext"), pc["geom"]])
     for h in range(24):
         H[h][0] = len(cov[h])
         H[h][6] = len(ac[h])
@@ -251,7 +476,8 @@ def compile_day(day):
         g = BR.local(gen)
         if g.date().isoformat() == day.get("date"):
             done = g.hour                  # hours before the one in progress
-    return {"date": day.get("date"), "gen": gen, "h": H, "done": done}
+    pieces.sort(key=lambda r: r[0])
+    return {"date": day.get("date"), "gen": gen, "h": H, "done": done, "ac": acs, "p": pieces}
 
 
 # ---------------------------------------------------------------------------
@@ -274,7 +500,7 @@ def parse_metar(raw):
     body, _, rmk = raw.partition(" RMK ")
     toks = body.split()
     out = {"wd": None, "ws": None, "wg": None, "vis": None, "cig": None,
-           "tf": None, "dp": None, "wx": ""}
+           "tf": None, "dp": None, "wx": "", "alt": None}
     wx, sky_seen = [], False
     i = 0
     while i < len(toks):
@@ -311,6 +537,10 @@ def parse_metar(raw):
             continue
         if tok in ("CLR", "SKC", "NCD", "NSC"):
             sky_seen = True
+            i += 1
+            continue
+        if len(tok) == 5 and tok[0] == "A" and tok[1:].isdigit() and sky_seen:
+            out["alt"] = int(tok[1:])
             i += 1
             continue
         m = TEMP_RE.match(tok)
@@ -385,7 +615,7 @@ def sun_elev(ts, lat=KANP_LAT, lon=KANP_LON):
 # aggregate
 # ---------------------------------------------------------------------------
 COLS = ["t", "o", "a", "d", "g", "u", "l", "n", "r12", "r30",
-        "wd", "ws", "wg", "vis", "cig", "tf", "dp", "wx", "sun", "mt"]
+        "wd", "ws", "wg", "vis", "cig", "tf", "dp", "wx", "sun", "mt", "alt"]
 
 
 def hour_start(date, h):
@@ -433,7 +663,7 @@ def aggregate(days, metars):
             arr, dep, ga, unk, laps, nac, r12, r30 = c[1:9]
             rows.append([t, arr + dep + 2 * ga + unk, arr, dep, ga, unk, laps, nac, r12, r30,
                          w["wd"], w["ws"], w["wg"], w["vis"], w["cig"], w["tf"], w["dp"],
-                         w["wx"], round(sun_elev(t + 1800)), mt])
+                         w["wx"], round(sun_elev(t + 1800)), mt, w["alt"]])
     return {
         "generated": int(dt.datetime.now(dt.timezone.utc).timestamp()),
         "v": VERSION,
@@ -509,7 +739,32 @@ def run(out, src, wx_dir, force=False, limit=None):
     BR.write_json(os.path.join(out, "patternwx.json"), agg)
     BR.log(f"patternwx.json: {len(compiled)} days, {len(agg['rows'])} hours, "
            f"{len(metars)} METARs, skipped {agg['skip']}")
+    trk = tracks_file(compiled, agg)
+    BR.write_json(os.path.join(out, "tracks.json"), trk)
+    BR.log(f"tracks.json: {len(trk['p'])} pieces, {len(trk['ac'])} aircraft")
     return 0
+
+
+def tracks_file(compiled, agg):
+    """Every day's pieces in the hours patternwx.json kept, one aircraft table."""
+    keep = {r[0] for r in agg["rows"]}
+    acs, aci, out = [], {}, []
+    for rec in sorted(compiled, key=lambda r: r["date"]):
+        if rec.get("v") != VERSION:
+            continue
+        table = rec.get("ac") or []
+        for pc in rec.get("p") or []:
+            if pc[0] - pc[0] % 3600 not in keep:    # the zone's offsets are whole hours
+                continue
+            key = tuple(table[pc[4]])
+            if key not in aci:
+                aci[key] = len(acs)
+                acs.append(list(key))
+            out.append(pc[:4] + [aci[key]] + pc[5:])
+    out.sort(key=lambda r: r[0])
+    return {"generated": agg["generated"], "v": VERSION, "ref": [KANP_LAT, KANP_LON],
+            "r_nm": R_EARTH_NM, "q": Q_NM, "aq": AQ_FT,
+            "cols": PIECE_COLS, "ac": acs, "p": out}
 
 
 # ---------------------------------------------------------------------------
@@ -521,10 +776,12 @@ def selftest():
                     "T00501022 10078 20050 58003 $")
     assert m["wd"] == 300 and m["ws"] == 7 and m["wg"] is None and m["vis"] == 10, m
     assert m["cig"] == 6500 and m["tf"] == 41 and m["dp"] == 28 and m["wx"] == "", m
+    assert m["alt"] == 3007, m
     m = parse_metar("KNAK 011954Z 29018G27KT 1 1/2SM -TSRA BR FEW008 BKN015 OVC030 "
                     "22/21 A2992 RMK AO2")
     assert m["wd"] == 290 and m["ws"] == 18 and m["wg"] == 27 and m["vis"] == 1.5, m
     assert m["cig"] == 1500 and m["wx"] == "-TSRA BR" and m["tf"] == 72, m
+    assert m["alt"] == 2992, m
     m = parse_metar("KNAK 011954Z 00000KT M1/4SM FG VV002 M01/M01 A3001")
     assert m["wd"] is None and m["ws"] == 0 and m["vis"] == 0.25 and m["cig"] == 200, m
     assert m["wx"] == "FG" and m["tf"] == 30, m
@@ -541,8 +798,9 @@ def selftest():
         return (round(KANP_LAT + y_nm / 60, 6), round(KANP_LON + x_nm / (60 * COS_LAT), 6))
 
     pts, t = [], t0
-    lat, lon = at(-ux * 3, -uy * 3)
-    pts.append([t, lat, lon, 1600, 90, 0])          # inbound, 3 nm out, away
+    for k, f in enumerate((3.4, 2.5, 1.8, 1.2)):    # straight-in, 3.4 nm out
+        lat, lon = at(-ux * f, -uy * f)
+        pts.append([t + 15 * k, lat, lon, 1700 - 250 * k, 90, 0])
     t += 60
     for lap in range(4):
         # final: 1 nm → threshold, descending
@@ -593,6 +851,29 @@ def selftest():
     assert tot[5] == 3, tot
     assert tot[8] == 8 and tot[7] == 0, tot
     assert hrs[10][0] == 3 and hrs[10][6] == 1, hrs[10]
+    # pieces: the straight-in, three circuits, the climb-out after the
+    # taxi-back; the taxi-back itself and the parked transponder are none
+    P = rec["p"]
+    C = {c: i for i, c in enumerate(PIECE_COLS)}
+    assert [r[C["k"]] for r in P] == ["in", "lap", "lap", "lap", "out"], P
+    assert [r[C["ck"]] for r in P] == ["ga", "ga", "ga", "arr", "dep"], P
+    assert all(r[C["rwy"]] == "30" for r in P) and rec["ac"] == [["a00001", ""]], rec["ac"]
+    pin, laps, pout = P[0], P[1:4], P[4]
+    assert pin[C["dw"]] is None and pin[C["fin"]] == 2.5 and pin[C["gsf"]] == 65, pin[:10]
+    for r in laps:
+        assert r[C["dur"]] == 366 and r[C["fin"]] == 0.6 and r[C["gsf"]] == 65, r[:10]
+        assert 0.6 <= r[C["dw"]] <= 0.7 and r[C["ext"]] is None, r[:10]
+    assert [r[C["tpa"]] for r in laps] == [1000, 550, 1000], laps
+    assert pout[C["ext"]] == 1.5 and pout[C["dur"]] is None, pout[:10]
+    # geometry decodes back to the fixes it was cut between
+    g = laps[0][C["g"]]
+    x = sum(g[0::3]) * Q_NM
+    y = sum(g[1::3]) * Q_NM
+    assert math.hypot(x - 0, y - 0) < 0.01 and g[2] == 5, (x, y, g[:3])
+    # a helicopter flies the same circuits: counted, but no pieces
+    heli = compile_day({"date": "2026-09-29", "generated": t0 + 86400,
+                        "tracks": [{"hex": "a00004", "type": "R44", "points": pts}]})
+    assert sum(r[3] for r in heli["h"]) == 3 and heli["p"] == [] and heli["ac"] == [], heli["p"]
 
     # aggregate: METAR join at half past, outage and partial hours left out
     metars = [(t0 - 3600 * 2 + 240, "KNAK 291254Z 30005KT 10SM BKN030 17/09 A3001"),

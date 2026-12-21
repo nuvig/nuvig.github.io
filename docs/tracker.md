@@ -239,12 +239,15 @@ field contacts, and doesn't care).
 
 `patternwx.html` + `js/patternwx.js` (2026-12-21, Jesse asked for "a page exploring traffic data in the
 pattern versus various weather conditions"): every hour of KANP traffic beside the KNAK METAR for that
-hour. Reads **one document, `patternwx.json` on the `patternwx-data` branch**
+hour. Jesse's follow-up the same day — "No, like tracks, dude. Map. Conclusions." — added the track map
+and the findings card (v2). Reads **two documents on the `patternwx-data` branch, `patternwx.json`
+(per hour) and `tracks.json` (the pieces, loaded second)**
 (`SITE.tracker.patternwxBase`, hard-coded fallback in the script; localStorage `kanp_patternwx_base`
 overrides), compiled hourly at :43 by `.github/workflows/patternwx.yml` → **`scripts/build_patternwx.py`**
 (stdlib, imports `build_rush.py` for fetching / local time / day classes; same per-day incremental +
 force-pushed single commit as rush-data). The workflow checks out main for `data/wx/fieldobs/` — the
-join happens in the script, the page fetches nothing else. Shapes in the script's docstring.
+join happens in the script, the page fetches nothing else (but map tiles). Shapes in the script's
+docstring.
 
 - **Per hour:** ops (FAA count, go-around = 2), arrivals / departures / go-arounds, pattern laps,
   aircraft with a field contact, ops per runway; METAR = newest KNAK at or before :30, ≤ 90 min old.
@@ -263,6 +266,19 @@ join happens in the script, the page fetches nothing else. Shapes in the script'
   here. **Laps** are `build_notables.py`'s rule plus one condition: something airborne away from the
   field between the two contacts — a full-stop taxi-back (no T&Gs at KANP) otherwise counted as a lap,
   and so does notables' "most laps in a session" record.
+- **Pieces (`tracks.json`, ~1.4 MB, ~480 KB gzipped for 5.5k pieces):** each aircraft's run of fixes
+  inside 3 nm / 2,500 ft PA (gaps ≤ 180 s) is cut at the fix of each contact nearest the field:
+  `in` (entry → first contact), `lap` / `x` (contact → contact; `x` = airborne between but not a lap),
+  `out` (last contact → exit). Taxi-backs and helicopters (`build_notables.HELI_TYPES`) make none.
+  Measured **from every fix** in the runway frame (`kanp-pattern.js`'s: along + on the approach
+  side, cross + left of the landing direction): downwind offset `dw` (median cross over |along| ≤ 0.8
+  nm, heading for the approach end, cross 0.25–2 nm, ≥ 3 fixes over ≥ 0.5 nm), its peak pressure
+  altitude `tpa` (fixes under 100 ft PA dropped — a stuck encoder reads 0), final length `fin`
+  (aligned within 0.2 nm), final GS `gsf` (median 0.2–1.0 nm out; under 30 kt dropped — a squat switch
+  stuck on "airborne"), upwind length `ext` (past the field before |cross| > 0.25), circuit time. The
+  map's copy of the geometry is Douglas-Peucker'd at 0.004 nm (~7 m) and quantized to 0.002 nm / 20 ft
+  **in the build** — the snapshots keep every fix, so it can be redone. `tracks.json` keeps only
+  pieces in hours `patternwx.json` kept.
 - **Page:** chips (show ops / laps / aircraft · per hour / vs usual · daylight / all · all / weekdays /
   weekends · 30 / 90 d / all, persisted in `patternwx_ui`); two wind roses (16 sectors × calm + five
   speed bands, KNAK °true, runway ends labelled where the wind favours them — 30 at 287°): mean metric
@@ -273,7 +289,28 @@ join happens in the script, the page fetches nothing else. Shapes in the script'
   table, never its own; filters show as chips under the chip row. **"vs usual"** = a bin's total over
   what the same hours averaged for that local hour of day × weekday/weekend over the selected range
   and hours, so time of day and day of week drop out (season doesn't). Rose cells under 3 h / 4 ops and
-  bars under 5 h are drawn empty / faint. `window.PatternWx._data()` / `_rows()` for headless checks.
+  bars under 5 h are drawn empty / faint. `window.PatternWx._data()` / `_rows()` / `_pieces()` /
+  `_findings()` / `_map()` for headless checks.
+- **Track map:** Leaflet + CARTO dark, one custom canvas layer (`TrackLayer`, overlay pane, redrawn on
+  `moveend`; nm offsets → px linear about the field, exact enough inside 4 nm). Follows the scope chips
+  and every cross-filter, plus its own chips: circuits / arrivals / departures (`in` + go-around and
+  `out` + go-around ride with arrivals / departures), runway, colour by runway (blue 12 / orange 30) or
+  altitude (diverging red ↔ blue about the median downwind MSL of what's drawn, ±500 ft; the grey
+  middle is lifted to `#5a5a5a` so on-altitude lines still show). Alpha scales with √(25/n). Hover →
+  nearest piece within 8 px (bbox reject, then segment distance) with a tooltip; click / tap pins it.
+  Wheel zoom only after the map is clicked; on phones one finger scrolls the page (dragging off).
+- **Findings:** computed in the page over the **scope chips only** (range / days / hours — a condition
+  filter would empty the other side of each comparison; cached on that key). Traffic lines are ops vs
+  usual per bin (≥ 30 h); the verdict names the first bin from which every heavier bin sits 25%+ under
+  usual (weather: each such bin). Track lines compare group medians (≥ 20 each) with a 300-resample
+  bootstrap 90% interval (seeded, so it doesn't flicker); the verdict reads as a change only when the
+  interval clears zero and the gap passes a floor (0.03 nm, 20 ft, 2 kt …). Landings = `in` / `lap`
+  pieces whose contact was an arrival (`ck` arr). Altitude MSL = PA + (A − 29.92) × 1000 with the
+  hour's KNAK altimeter (new `alt` column). Runway wind = METAR wind resolved on the runway flown.
+  First numbers over the archive (daylight): landed into the wind 82% with 4+ kt along the runway;
+  5+ kt tailwind landings 7%; calm splits RWY 30 44 / RWY 12 56; downwind 0.66 nm with 6+ kt pushing
+  toward the runway vs 0.75 nm pushing off it; median downwind 1,040 ft MSL (middle half 970–1,100);
+  final GS 71 kt with 4+ kt tailwind vs 66 kt light; ops −39% vs usual at 11–15 kt, −93% in rain.
 
 ## Data flow (tracker)
 

@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pattern vs Weather — KANP traffic by wind, ceiling and visibility</title>
-  <meta name="description" content="Every hour of ADS-B traffic at Lee Airport (KANP) since July 2026 beside the KNAK METAR for that hour: ops, go-arounds and pattern laps by wind direction and speed, crosswind, gusts, ceiling, visibility and temperature, and which runway was in use.">
+  <title>Pattern vs Weather — KANP tracks and traffic by wind, ceiling and visibility</title>
+  <meta name="description" content="Every arrival, pattern circuit and departure at Lee Airport (KANP) since July 2026 on a map, filtered by the KNAK METAR for the hour, with findings: runway vs wind, downwind spacing and altitude, final ground speed, and ops by wind, gusts, ceiling and visibility.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="canonical" href="https://jesselevine.net/patternwx.html">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jesselevine.net/patternwx.html">
-  <meta property="og:title" content="Pattern vs Weather — KANP traffic by wind, ceiling and visibility">
-  <meta property="og:description" content="Ops, go-arounds and pattern laps at Lee Airport by wind, crosswind, gusts, ceiling and visibility, and the runway in use.">
+  <meta property="og:title" content="Pattern vs Weather — KANP tracks and traffic by wind, ceiling and visibility">
+  <meta property="og:description" content="Pattern tracks at Lee Airport by wind, gusts, ceiling and visibility, with findings: runway vs wind, downwind spacing and altitude, final ground speed, ops by condition.">
   <meta property="og:image" content="https://jesselevine.net/assets/og.png">
   <link rel="stylesheet" href="css/main.css?v=3">
+  <link rel="stylesheet" href="js/vendor/leaflet.css">
   <style>
     body { max-width: 1000px; padding-bottom: 40px; }
     #back-link { display: inline-block; margin-top: 16px; font-size: 14px; text-decoration: none; color: #666; }
@@ -115,6 +116,34 @@
     table.rt th { color: #777; font-weight: 600; }
     table.rt td.m { color: #555; }
 
+    /* map */
+    .mapwrap { position: relative; }
+    #map { height: 520px; border-radius: 8px; background: #111; border: 1px solid #2a2a2a; }
+    @media (max-width: 560px) { #map { height: 380px; } }
+    .leaflet-container { font-family: inherit; }
+    #map-tip { z-index: 1100; }
+    canvas.trk { position: absolute; left: 0; top: 0; pointer-events: none; }
+    #map-lg { justify-content: flex-start; margin-top: 8px; }
+    #map-lg b { color: #ccc; font-weight: 600; }
+    .err { color: #e07070; }
+
+    /* findings */
+    .fs { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #667; margin: 14px 0 4px; }
+    .fs:first-child { margin-top: 0; }
+    .fr { display: grid; grid-template-columns: 200px 1fr auto; gap: 4px 14px; align-items: baseline;
+          padding: 6px 0; border-bottom: 1px solid #222; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .fk { color: #aaa; }
+    .fv { color: #e4e4e4; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+    .fv .g i { font-style: normal; color: #777; margin-right: 3px; }
+    .fv .g small { color: #555; font-size: 10.5px; margin-left: 4px; }
+    .fd { font-size: 12.5px; text-align: right; }
+    .fd.yes { color: #f0d79a; }
+    .fd.no { color: #5f5f5f; }
+    @media (max-width: 760px) {
+      .fr { grid-template-columns: 1fr auto; }
+      .fv { grid-column: 1 / -1; grid-row: 2; }
+    }
+
     footer { margin-top: 28px; font-size: 12px; color: #555; }
     footer a { color: #6a8fb5; text-decoration: none; }
   </style>
@@ -122,13 +151,25 @@
 <body>
   <header>
     <h1>Pattern vs Weather</h1>
-    <p class="subtitle">KANP traffic per hour · KNAK METAR for the hour · ADS-B</p>
+    <p class="subtitle">KANP tracks and traffic · KNAK METAR for the hour · ADS-B</p>
   </header>
 
   <div class="status-bar" id="stats">Loading…</div>
 
   <div class="chips" id="chips"></div>
   <div class="chips" id="sel"></div>
+
+  <section class="card">
+    <h2>Tracks <span class="sub">arrivals, circuits and climb-outs inside 3 nm / 2,500 ft</span></h2>
+    <div class="chips" id="map-chips"></div>
+    <div class="mapwrap"><div id="map" aria-label="Tracks flown around KANP"></div><div class="tip" id="map-tip"></div></div>
+    <div class="legend" id="map-lg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Findings <span class="sub" id="fnd-sub"></span></h2>
+    <div id="fnd"></div>
+  </section>
 
   <section class="card">
     <h2>Wind <span class="sub" id="wind-sub">KNAK · °true</span></h2>
@@ -163,16 +204,20 @@
     <p>contact → ≤ 0.8 nm and ≤ 600 ft MSL or on the ground · ops → FAA count, go-around 2 ·
       lap → contacts ≤ 8 min apart, between them inside 3 nm / 1,800 ft · runway → course through the contact ·
       METAR → newest KNAK at or before :30 · vs usual → same hour of day, weekday or weekend, same range ·
-      outage hours left out ·
+      outage hours left out · helicopters → off the map ·
+      downwind → median offset abeam the field · altitude → ADS-B pressure altitude + KNAK altimeter ·
+      final → aligned within 0.2 nm · upwind → past the field before leaving the centreline ·
+      finding → median gap, 90% bootstrap interval clear of zero ·
       build → <a href="https://github.com/nuvig/nuvig.github.io/blob/main/scripts/build_patternwx.py">build_patternwx.py</a> ·
-      data → <a id="data-link" href="https://github.com/nuvig/nuvig.github.io/tree/patternwx-data">patternwx.json</a> ·
+      data → <a id="data-link" href="https://github.com/nuvig/nuvig.github.io/tree/patternwx-data">patternwx.json · tracks.json</a> ·
       tracker → <a href="/kanp.html">KANP traffic</a></p>
   </footer>
 
   <a id="back-link" href="/tools.html">&larr; Aviation tools</a>
 
   <script src="js/site-config.js"></script>
-  <script src="js/patternwx.js?v=1"></script>
+  <script src="js/vendor/leaflet.js"></script>
+  <script src="js/patternwx.js?v=2"></script>
   <script data-goatcounter="https://jesselevine.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
   <script src="js/pagever.js?v=1" defer></script>

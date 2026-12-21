@@ -1,7 +1,8 @@
 # Pattern vs Weather compile — the data behind patternwx.html.
 # scripts/build_patternwx.py reads the Pi exporter's per-day snapshots on the
 # traffic-data branch (KANP field contacts, go-arounds, pattern laps and
-# runway per local hour) and joins each hour to the KNAK METAR from the
+# runway per local hour; every arrival, circuit and climb-out cut out and
+# measured for the map) and joins each hour to the KNAK METAR from the
 # weather archive on main (data/wx/fieldobs/, checked out below).
 #
 # Published to the `patternwx-data` branch as a SINGLE force-pushed commit

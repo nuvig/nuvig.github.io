@@ -45,12 +45,13 @@ into the repo on a schedule.
     busiest day at Lee). Reads
     `notables.json` from the `notables-data` branch, compiled hourly by
     `scripts/build_notables.py`.
-- `patternwx.html` — Pattern vs Weather: KANP ops, go-arounds and pattern laps
-  per hour beside the KNAK METAR — wind roses (traffic and runway in use by
-  direction × speed), gusts, crosswind, ceiling, visibility, category,
-  temperature, present weather, cross-filtered, plus the hours flown. Reads
-  `patternwx.json` from the `patternwx-data` branch, compiled hourly by
-  `scripts/build_patternwx.py`.
+- `patternwx.html` — Pattern vs Weather: every KANP arrival, pattern circuit
+  and climb-out on a map, and ops, go-arounds and laps per hour, beside the
+  KNAK METAR for the hour — findings (runway vs wind, downwind spacing and
+  altitude, final ground speed, ops by wind / gust / ceiling / weather), wind
+  roses, condition bars and the hours flown, all cross-filtered. Reads
+  `patternwx.json` and `tracks.json` from the `patternwx-data` branch,
+  compiled hourly by `scripts/build_patternwx.py`.
 
 **Weather** (KANP / DC area)
 
@@ -149,9 +150,9 @@ into the repo on a schedule.
 - `.github/workflows/notables.yml` → `scripts/build_notables.py` does the
   same for the Notables tab's `notables-data` branch.
 - `.github/workflows/patternwx.yml` → `scripts/build_patternwx.py` counts
-  KANP field contacts per hour from the same snapshots and joins each hour to
-  the KNAK METAR in `data/wx/fieldobs/`, for Pattern vs Weather's
-  `patternwx-data` branch.
+  KANP field contacts per hour from the same snapshots, cuts and measures the
+  tracks flown around the field, and joins each hour to the KNAK METAR in
+  `data/wx/fieldobs/`, for Pattern vs Weather's `patternwx-data` branch.
 - The page tries the Pi first and falls back to the GitHub snapshots
   (`js/kanp-static.js`), which is what happens off the LAN. Snapshots are up
   to an hour stale.
