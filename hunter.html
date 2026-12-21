@@ -334,6 +334,20 @@ function onScreen(f) {
   return PX(f.bb[2]) > -pad && PX(f.bb[0]) < view.w + pad && PY(f.bb[3]) > -pad && PY(f.bb[1]) < view.h + pad;
 }
 
+// Track leg k-1 → k. Zoomed in, a curve through the fixes: tangents weigh the shorter neighbour
+// more, handles stay within 2/3 of it, so a long straight leg never bows.
+function legTo(ctx, g, k) {
+  const x1 = PX(g.x[k - 1]), y1 = PY(g.y[k - 1]), x2 = PX(g.x[k]), y2 = PY(g.y[k]), L = Math.hypot(x2 - x1, y2 - y1);
+  if (view.z < 12 || L < 3 || L > 4000 || k < 2 || k > g.n - 2) { ctx.lineTo(x2, y2); return; }
+  const x0 = PX(g.x[k - 2]), y0 = PY(g.y[k - 2]), x3 = PX(g.x[k + 1]), y3 = PY(g.y[k + 1]);
+  const A = Math.hypot(x1 - x0, y1 - y0), B = Math.hypot(x3 - x2, y3 - y2);
+  if (A < 0.5 || B < 0.5) { ctx.lineTo(x2, y2); return; }
+  let ux = (x1 - x0) / A * L + (x2 - x1) / L * A, uy = (y1 - y0) / A * L + (y2 - y1) / L * A;
+  let vx = (x2 - x1) / L * B + (x3 - x2) / B * L, vy = (y2 - y1) / L * B + (y3 - y2) / B * L;
+  const a = Math.min(L, 2 * A) / 3 / (Math.hypot(ux, uy) || 1), b = Math.min(L, 2 * B) / 3 / (Math.hypot(vx, vy) || 1);
+  ctx.bezierCurveTo(x1 + ux * a, y1 + uy * a, x2 - vx * b, y2 - vy * b, x2, y2);
+}
+
 function tracePath(ctx, f, prog) {   // prog 0..1: tracks by time, routes by length
   const g = f.g;
   let m = g.n;
@@ -342,7 +356,15 @@ function tracePath(ctx, f, prog) {   // prog 0..1: tracks by time, routes by len
     else m = Math.max(1, Math.ceil(g.n * prog));
   }
   ctx.moveTo(PX(g.x[0]), PY(g.y[0]));
-  for (let k = 1; k < m; k++) ctx.lineTo(PX(g.x[k]), PY(g.y[k]));
+  let lx = PX(g.x[0]), ly = PY(g.y[0]);
+  for (let k = 1; k < m; k++) {   // points under a pixel apart are skipped
+    const px = PX(g.x[k]), py = PY(g.y[k]);
+    if (view.z < 12 && k < m - 1 && Math.abs(px - lx) + Math.abs(py - ly) < 1.2) continue;
+    if (f.kind !== 'trk') ctx.lineTo(px, py);
+    else if ((px < -60 && lx < -60) || (py < -60 && ly < -60) || (px > view.w + 60 && lx > view.w + 60) || (py > view.h + 60 && ly > view.h + 60)) ctx.moveTo(px, py);
+    else legTo(ctx, g, k);
+    lx = px; ly = py;
+  }
   return m;
 }
 
@@ -361,8 +383,8 @@ function strokeFlight(ctx, f, alpha, width, prog = 1) {
 
 function baseAlpha(f) {
   const z = view.z || 9;
-  if (f.kind === 'rt') return 0.26;
-  return z >= 12 ? 0.34 : z >= 10.5 ? 0.22 : z >= 9.5 ? 0.15 : 0.11;
+  if (f.kind === 'rt') return 0.15;
+  return z >= 14 ? 0.24 : z >= 12 ? 0.13 : z >= 10.5 ? 0.09 : z >= 9.5 ? 0.065 : 0.05;
 }
 
 function drawAcc(list) {
@@ -419,7 +441,7 @@ function drawSelected(ctx, f) {
     ctx.lineWidth = 2.6;
     for (let k = 1; k < g.n; k++) {
       ctx.strokeStyle = `rgb(${altRGB(g.a[k])})`;
-      ctx.beginPath(); ctx.moveTo(PX(g.x[k - 1]), PY(g.y[k - 1])); ctx.lineTo(PX(g.x[k]), PY(g.y[k])); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(PX(g.x[k - 1]), PY(g.y[k - 1])); legTo(ctx, g, k); ctx.stroke();
     }
   } else if (f.kind === 'rt') {
     ctx.setLineDash([7, 6]); ctx.lineWidth = 2.4; ctx.strokeStyle = ROLE[f.role].c;
@@ -454,7 +476,7 @@ function drawProbe(ctx, f, k, trail) {
     ctx.lineWidth = 3.4; ctx.lineCap = 'round';
     for (let j = Math.max(1, k - 40); j <= k; j++) {
       ctx.strokeStyle = `rgba(255,255,255,${(1 - (k - j) / 40) * 0.8})`;
-      ctx.beginPath(); ctx.moveTo(PX(g.x[j - 1]), PY(g.y[j - 1])); ctx.lineTo(PX(g.x[j]), PY(g.y[j])); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(PX(g.x[j - 1]), PY(g.y[j - 1])); legTo(ctx, g, j); ctx.stroke();
     }
   }
   ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 14;

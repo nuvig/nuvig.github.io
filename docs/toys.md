@@ -116,12 +116,13 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   heatmap, aircraft/airport bars that filter the map, and a searchable log. **The JSON is built
   off-repo** by a stdlib script from his ForeFlight CSV export: the CSV and the script hold full
   names, emails and phone numbers, so neither is committed; remarks reach the page with names cut
-  to initials and contact info stripped. Tracks: his tails matched by takeoff/landing time against
-  the `traffic-data` archive (from 2026-07-05; 60 nm radius, so long cross-countries clip), and his
-  ForeFlight track logs (bulk-exported by a console script kept with the build: list
-  `/tracklogs/api/tracklogs/?page=N`, files `/tracklogs/export/<uuid>/csv`), which win over ADS-B
-  when they cover the flight. Each track carries `src` (`ff`/`adsb`); untracked flights draw as
-  dashed logbook routes.
+  to initials and contact info stripped. Tracks: his ForeFlight track logs (2024-09-10 on; bulk-exported
+  by a script kept with the build: list `/tracklogs/api/tracklogs/?page=N`, files
+  `/tracklogs/export/<uuid>/csv`), matched by takeoff/landing time, then by route for second legs and
+  entries without times. The `traffic-data` archive (from 2026-07-05, 60 nm) covers what they miss,
+  including first legs ForeFlight didn't record. The 2026-12-21 export was thinned to one fix per 4 s,
+  so the build puts a curve through turns and the page draws curves from zoom 12; the script now keeps
+  every fix. Each track carries `src` (`ff`/`adsb`); untracked flights draw as dashed logbook routes.
 - `design.html` + `css/design.css` + `js/design.js` — Design Specimens (2026-11-06): a design
   showcase, not an aviation tool. Hero is a split-flap departures board (one WAAPI half-turn per
   flap, per-column drums — digits-only for the row numbers and clock so they don't crawl through
