@@ -80,8 +80,13 @@ body.playing #mapwrap { border-color: #f4c86a66; box-shadow: 0 0 0 1px #0008, 0 
 
 /* timeline */
 #timebar { display: flex; align-items: stretch; gap: 10px; margin-top: 10px; }
-#play { flex: 0 0 auto; width: 56px; border-radius: 12px; border: 1px solid var(--gold); background: var(--panel); color: var(--gold); font-size: 22px; cursor: pointer; }
-#play:hover { background: var(--panel2); }
+#ctl { flex: 0 0 auto; width: 56px; display: flex; flex-direction: column; gap: 6px; }
+#play { flex: 1; border-radius: 12px; border: 1px solid var(--gold); background: var(--panel); color: var(--gold); font-size: 22px; cursor: pointer; }
+#snd { height: 36px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); cursor: pointer; }
+#snd svg { width: 20px; height: 20px; display: block; margin: auto; }
+#snd .x, #snd[aria-pressed="false"] .w { display: none; }
+#snd[aria-pressed="false"] .x { display: inline; }
+#play:hover, #snd:hover { background: var(--panel2); }
 #tlbox { flex: 1; position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 #tl { display: block; width: 100%; height: 140px; cursor: ew-resize; touch-action: pan-y; }
 #tlbox:focus-visible { outline: 2px solid var(--gold); }
@@ -189,7 +194,8 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
   #map { height: 52vh; height: 52svh; min-height: 340px; }
   #timebar { flex-wrap: wrap; padding: 0 12px; }
   #tlbox { order: -1; flex: 1 0 100%; }
-  #play { height: 44px; }
+  #ctl { width: auto; flex-direction: row; }
+  #play, #snd { flex: none; width: 52px; height: 44px; }
   #speed { flex: 1; flex-direction: row; justify-content: flex-end; gap: 6px; }
   #speed .chip { min-width: 52px; min-height: 40px; }
   #toast { padding: 8px 14px; }
@@ -231,7 +237,10 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
   </section>
 
   <div id="timebar">
-    <button id="play" aria-label="play">▶</button>
+    <div id="ctl">
+      <button id="play" aria-label="play">▶</button>
+      <button id="snd" aria-label="sound" title="sound (m)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    </div>
     <div id="tlbox" tabindex="0" role="slider" aria-label="timeline" aria-valuemin="0"><canvas id="tl"></canvas><div id="tltip" class="num"></div></div>
     <div id="speed"></div>
   </div>
@@ -763,6 +772,7 @@ function seek(p) {
 function playUI() {
   const b = $('#play'); b.textContent = rp.on ? '❚❚' : '▶'; b.setAttribute('aria-label', rp.on ? 'pause' : 'play');
   document.body.classList.toggle('playing', rp.on || fx.on);
+  sndSync();
   filtersBar();
 }
 // One loop for everything that moves; pointer events only set state, so a fast drag is one paint a frame.
@@ -772,7 +782,9 @@ function tick(now) {
   const dt = Math.max(0, Math.min(50, now - rp.last)); rp.last = now;
   if (rp.on && !rp.drag) {
     rp.rate += (targetRate() - rp.rate) * (1 - Math.exp(-dt / 160));
+    const k0 = Math.floor(rp.pos);
     rp.pos += dt / 1000 * rp.rate;
+    for (let k = k0 + 1; k <= rp.pos && k < rp.list.length; k++) sndFlight(rp.list[k]);
     if (rp.pos >= endPos()) { rp.on = rp.active = false; rp.pos = 0; if (!st.tail && !st.day) party(); playUI(); }
   }
   const moving = stepCine(dt);
@@ -801,8 +813,8 @@ function fxSize() {
 function party(warm) {   // warm: half a second, unseen, at load; the first sparks otherwise cost a ~300 ms frame
   fxSize();
   Object.assign(fx, { on: true, t: 0, last: performance.now(), next: 700, rockets: [], sparks: [], snow: [] });
-  fx.stop = warm ? 500 : SHOW.end; $('#fx').style.opacity = warm ? 0.01 : 1;
-  if (!warm) $('#wish').classList.add('show');
+  fx.warm = !!warm; fx.stop = warm ? 500 : SHOW.end; $('#fx').style.opacity = warm ? 0.01 : 1;
+  if (!warm) { $('#wish').classList.add('show'); sndSync(); sndFinale(); }
   if (!calm.matches) {
     for (let i = Math.round(Math.min(420, fx.w * fx.h / 2000)); i--;) fx.snow.push({ x: rnd(0, fx.w), y: rnd(-fx.h, 0), r: rnd(0.8, 2.8), p: rnd(0, 7) });
     for (const [x, y] of [[0.5, 0.3], [0.2, 0.36], [0.8, 0.36]]) burst(x * fx.w, y * fx.h, 1.25);
@@ -820,6 +832,7 @@ function burst(x, y, k = 1) {
     const a = rnd(0, 2 * Math.PI), s = v * Math.sqrt(rnd(0.12, 1));
     fx.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, life: rnd(1.1, 2) * (willow ? 1.5 : 1), c: willow ? '#f4c86a' : i % 3 ? c : c2 });
   }
+  sndBoom((x / fx.w - 0.5) * 1.4, k);
   fx.sparks.push({ x, y, vx: 0, vy: 0, age: 0, life: 0.35, flash: v * 0.36 });
 }
 function partyTick(now) {
@@ -867,6 +880,112 @@ function partyTick(now) {
   }
   fx.raf = requestAnimationFrame(partyTick);
 }
+
+// ---------------------------------------------------------------- sound: all synthesized, only while something plays
+// A slow pad in D, air that rises with the pace, and one soft bell per flight (longer flight, lower note).
+// The chords change faster as the grind speeds up.
+const snd = { on: true, live: false, ctx: null, timer: 0, off: 0, chord: 0, next: 0, bell: 0 };
+try { snd.on = localStorage.getItem('hunter-sound') !== 'off'; } catch (e) { /* private mode */ }
+const CHORDS = [[38, 57, 61, 64, 66], [35, 54, 57, 62, 64], [43, 55, 59, 62, 66], [45, 52, 57, 59, 64],
+  [38, 54, 57, 62, 64], [42, 57, 61, 64, 66], [43, 59, 62, 66, 69], [45, 57, 62, 64, 69]];
+const PENTA = [90, 88, 86, 83, 81, 78, 76, 74, 71, 69, 66, 64, 62];
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+function sndInit() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  const c = snd.ctx = new AC(), R = c.sampleRate;
+  const gain = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+  const filt = (type, f, q, to) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
+  const noise = (sec, ch, fn) => { const b = c.createBuffer(ch, R * sec, R); for (let j = 0; j < ch; j++) { const d = b.getChannelData(j); for (let i = 0; i < d.length; i++) d[i] = fn(i / d.length, i); } return b; };
+  const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 12; lim.attack.value = 0.004; lim.release.value = 0.25; lim.connect(c.destination);
+  snd.out = gain(0, lim);
+  let lp = 0;
+  const verb = c.createConvolver();   // a big soft room
+  verb.buffer = noise(3.6, 2, u => (lp += (rnd(-1, 1) - lp) * (0.5 - 0.42 * u)) * (1 - u) ** 2.4);
+  verb.connect(gain(0.8, snd.out)); snd.verb = verb;
+  snd.pad = filt('lowpass', 700, 0.4, gain(1, snd.out)); snd.pad.connect(gain(0.5, verb));
+  snd.bells = gain(0.8, snd.out); snd.bells.connect(gain(0.9, verb));
+  snd.booms = gain(1, snd.out); snd.booms.connect(gain(0.5, verb));
+  snd.noise = noise(3, 1, () => rnd(-1, 1));
+  snd.crackle = noise(1.4, 1, u => Math.random() < 0.004 * (1 - u) ? rnd(-1, 1) : 0);
+  snd.air = gain(0, snd.out); snd.airF = filt('bandpass', 380, 0.7, snd.air);
+  const w = c.createBufferSource(); w.buffer = snd.noise; w.loop = true; w.connect(snd.airF); w.start();
+  return true;
+}
+function sndSync() {   // sound follows playback and the finale
+  const want = snd.on && !document.hidden && (rp.on || (fx.on && !fx.warm));
+  if (want === snd.live) return;
+  if (want && !snd.ctx && !sndInit()) return;
+  snd.live = want;
+  const c = snd.ctx, g = snd.out.gain, t = c.currentTime;
+  clearTimeout(snd.off); clearInterval(snd.timer);
+  g.cancelScheduledValues(t);
+  if (want) { c.resume(); g.setTargetAtTime(0.8, t, 0.5); snd.timer = setInterval(sndTick, 200); sndTick(); }
+  else { g.setTargetAtTime(0, t, 0.35); snd.off = setTimeout(() => c.suspend(), 2500); }
+}
+function sndTick() {   // air and brightness; the next chord a little ahead of time
+  const c = snd.ctx, t = c.currentTime, v = fx.on ? 1 : liveSpeed(), at = rp.list.length ? Math.min(1, rp.pos / rp.list.length) : 0;
+  const pace = fx.on ? 0 : Math.min(1, Math.log2(1 + rp.rate) / 5.4);
+  snd.air.gain.setTargetAtTime(0.02 + 0.07 * pace, t, 0.6); snd.airF.frequency.setTargetAtTime(300 + 700 * pace + 60 * Math.sin(t / 3), t, 0.8);
+  snd.pad.frequency.setTargetAtTime(fx.on ? 2600 : 900 + 700 * at + 700 * pace, t, 1);
+  if (t < snd.next - 0.3) return;
+  const len = [9, 7, 5.5, 4][Math.min(3, Math.log2(v))], at0 = Math.max(t + 0.03, snd.next);
+  sndChord(CHORDS[fx.on ? 0 : snd.chord++ % CHORDS.length], at0, len); snd.next = at0 + len;
+}
+function voice(type, f, to, t, a, peak, end, det = 0, slow = false) {   // one oscillator with a swell and a fall; slow: chords overlap
+  const c = snd.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; o.detune.value = det;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(0, t + a, (end - a) / (slow ? 1.9 : 5));
+  if (slow) g.gain.setTargetAtTime(0, t + end * 0.8, end * 0.035);
+  o.connect(g); g.connect(to); o.start(t); o.stop(t + end); return o;
+}
+function sndChord(notes, t, len) {
+  notes.forEach((m, i) => {
+    if (!i) { voice('sine', hz(m), snd.pad, t, len * 0.3, 0.05, len * 2, 0, true); voice('triangle', hz(m + 12), snd.pad, t, len * 0.3, 0.06, len * 2, 0, true); return; }
+    for (const d of [-6, 6]) voice('sawtooth', hz(m), snd.pad, t + i * 0.06, len * 0.42, 0.04, len * 2.1, d + rnd(-2, 2), true);
+  });
+}
+function pan(p, to) { const c = snd.ctx; if (!c.createStereoPanner) return to; const n = c.createStereoPanner(); n.pan.value = Math.max(-1, Math.min(1, p)); n.connect(to); return n; }
+function bell(t, m, v, p, ring = 2.2) {
+  const to = pan(p, snd.bells);
+  voice('sine', hz(m), to, t, 0.006, v, ring); voice('sine', hz(m) * 2.005, to, t, 0.004, v * 0.28, ring * 0.5);
+}
+function sndFlight(f) {
+  if (!snd.live || !f.g) return;
+  const t = snd.ctx.currentTime, gap = t - snd.bell;
+  if (gap < 0.07) return;   // at ×8 there are more flights than notes
+  snd.bell = t;
+  const k = Math.round((Math.min(4, f.tt) / 4) ** 0.7 * (PENTA.length - 1) + rnd(-1.4, 1.4)), east = f.bb[0] + f.bb[2] - 2 * wx(D.airports.KANP[1]);
+  bell(t + 0.05, PENTA[Math.max(0, Math.min(PENTA.length - 1, k))], rnd(0.05, 0.08) * (0.55 + 0.45 * Math.min(1, gap / 0.25)), east * 3, gap < 0.2 ? 1.2 : 2.2);
+}
+function sndMoment(m) {
+  if (!snd.live) return;
+  const t = snd.ctx.currentTime + 0.05;   // never "now": a late start clicks
+  if (m.major) { voice('sine', hz(38), snd.pad, t, 0.5, 0.2, 5); [62, 66, 69, 73, 78].forEach((n, i) => bell(t + i * 0.13, n, 0.11, (i - 2) * 0.25, 3.4)); }
+  else [66, 74].forEach((n, i) => bell(t + i * 0.18, n, 0.085, i - 0.5, 2.8));
+}
+function sndBoom(p, k) {
+  if (!snd.live || !fx.on || fx.warm) return;
+  const c = snd.ctx, t = c.currentTime + 0.05, to = pan(p, snd.booms);
+  const o = voice('sine', 95, to, t, 0.008, 0.3 * k, 0.9); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.6);
+  const n = (buf, type, f, v, a, end) => {
+    const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; b.type = type; b.frequency.value = f;
+    g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v, a + 0.01); g.gain.setTargetAtTime(0, a + 0.01, end / 5);
+    s.connect(b); b.connect(g); g.connect(to); s.start(a, 0, end); };
+  n(snd.noise, 'lowpass', 520, 0.22 * k, t, 1); n(snd.crackle, 'highpass', 2200, 0.3, t + 0.25, 1.3);
+}
+function sndFinale() {
+  if (!snd.live) return;
+  const t = snd.ctx.currentTime;
+  snd.next = t; sndTick();   // home to D
+  [62, 66, 69, 74, 78, 81, 86].forEach((n, i) => bell(t + 0.5 + i * 0.16, n, 0.1, (i - 3) * 0.2, 3.4));
+  for (let a = 2.6; a < 11; a += rnd(0.35, 0.75)) bell(t + a, PENTA[Math.random() * 7 | 0], rnd(0.03, 0.06), rnd(-0.8, 0.8), 2.4);   // snow
+}
+function sndToggle() {
+  snd.on = !snd.on; try { localStorage.setItem('hunter-sound', snd.on ? 'on' : 'off'); } catch (e) { /* private mode */ }
+  sndUI(); sndSync();
+}
+function sndUI() { $('#snd').setAttribute('aria-pressed', snd.on); }
 
 const sprites = {};
 function sprite(role) {   // glowing dot, drawn once per color
@@ -933,6 +1052,7 @@ function card() {
   cardOn = m;
   el.classList.toggle('show', !!m);
   if (!m) return;
+  if (rp.on) sndMoment(m);
   const f = FL[m.i];
   el.classList.toggle('major', !!m.major);
   el.querySelector('.t').textContent = m.label;
@@ -1408,6 +1528,7 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
   $('#mapwrap').addEventListener('pointerdown', endParty);
   drawTimeline();   // after the speed chips: they set its width
   $('#play').onclick = toggle;
+  $('#snd').onclick = sndToggle; sndUI(); document.addEventListener('visibilitychange', sndSync);
   $('#q').oninput = e => { st.q = e.target.value; renderLog(); };
   $('#logbody').onclick = e => { const tr = e.target.closest('tr.f'); if (!tr) return; const i = +tr.dataset.i; selectFlight(st.sel === i ? -1 : i, true); };
   document.addEventListener('keydown', e => {
@@ -1415,6 +1536,7 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
     if (st.sel < 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { nudge(e.key === 'ArrowLeft' ? -1 : 1, e.shiftKey); e.preventDefault(); return; }
     if (e.key === 'ArrowLeft' && st.sel >= 0) { step(1); e.preventDefault(); }
     if (e.key === 'ArrowRight' && st.sel >= 0) { step(-1); e.preventDefault(); }
+    if (e.key === 'm') sndToggle();
     if (e.key === 'Escape') { if (st.sel >= 0) selectFlight(-1, false); else leave(); }
     if (e.key === ' ' && (e.target === document.body || e.target.id === 'tlbox')) { toggle(); e.preventDefault(); }
   });
