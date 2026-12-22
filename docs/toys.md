@@ -110,7 +110,7 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   **unlinked and `noindex`**.
 - `hunter.html` — logbook map for Hunter, a friend (Christmas 2026). Self-contained, `noindex, nofollow`,
   unlinked, not in the sitemap. Vendored Leaflet + `site-config.js` (CARTO key) + `data/hunter/hunter.json`.
-  Glow map of every flight colored by role (teach / dual / solo / PIC), a replay through the log, a
+  Glow map of every flight colored by role (dual given / dual received / solo / PIC / checkride; checkrides = `ck`, red, drawn above the glow), a replay through the log, a
   cumulative-hours timeline with rating bands, a per-flight card
   (altitude-colored track, profile, "fly it", ←/→ steps), then totals, milestones, a calendar
   heatmap, aircraft/airport bars that filter the map, and a searchable log. **The JSON is built

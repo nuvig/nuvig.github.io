@@ -290,6 +290,7 @@ const ROLE = {
   learn: { c: '#5ec8f2', rgb: [94, 200, 242], label: 'dual received' },
   solo:  { c: '#ff7aa8', rgb: [255, 122, 168], label: 'solo' },
   pic:   { c: '#8be39a', rgb: [139, 227, 154], label: 'PIC' },
+  ride:  { c: '#ff2d2d', rgb: [255, 45, 45], label: 'checkride' },
   ground:{ c: '#56618a', rgb: [86, 97, 138], label: 'ground' },
 };
 const RATINGS = [['PPL', 'private'], ['IR', 'instrument'], ['COM', 'commercial'], ['CFI', 'CFI'], ['CFII', 'CFII']];
@@ -300,7 +301,7 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const dlabel = d => `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
 
 let D, FL, MS, MOM, TEND, map, glow, view = { sc: 1, ox: 0, oy: 0 };
-const st = { roles: new Set(['teach', 'learn', 'solo', 'pic']), tail: null, day: null, sel: -1, q: '', speed: 1 };
+const st = { roles: new Set(['teach', 'learn', 'solo', 'pic', 'ride']), tail: null, day: null, sel: -1, q: '', speed: 1 };
 // playhead: active = the map shows the log up to pos; on = running; drag = being scrubbed.
 // pos counts flights in rp.list, fractional: flight k draws while pos goes k → k + WIN.
 const rp = { active: false, on: false, drag: false, pos: 0, rate: 0, last: 0, raf: 0, key: null, list: [], time: [], ms: [], auto: true };
@@ -343,7 +344,7 @@ function arcs(pts) {   // logbook route: bowed arcs between stops (so it never r
 
 function prep() {
   FL = D.flights.map((f, i) => {
-    f.i = i;
+    f.i = i; if (f.ck) f.role = 'ride';
     const pts = f.rt.map(id => D.airports[id]).filter(Boolean);
     if (f.trk) { f.g = decode(f.trk); f.kind = 'trk'; delete f.trk; }
     else if (f.tt > 0 && pts.length >= 2) { f.g = arcs(pts); f.kind = 'rt'; }
@@ -554,7 +555,7 @@ function paintAcc(acc, n) {   // acc: the main canvas or the wide one, each with
   ctx.globalCompositeOperation = 'lighter';
   for (let k = Math.max(0, from); k < n; k++) {
     const f = rp.list[k];
-    if (onScreen(f)) strokeFlight(ctx, f, baseAlpha(f), 1.1);
+    if (f.role !== 'ride' && onScreen(f)) strokeFlight(ctx, f, baseAlpha(f), 1.1);
     if ((k + 1) % every === 0 && !acc.snaps.has(k + 1)) {
       const s = document.createElement('canvas'); s.width = c.width; s.height = c.height;
       s.getContext('2d').drawImage(c, 0, 0); acc.snaps.set(k + 1, s);
@@ -623,10 +624,21 @@ function drawSelected(ctx, f) {
   }
 }
 
+// Checkrides stay on the top canvas: in the additive glow red would wash out to gold.
+const RIDE = { a: 0.92, w: 1.9 };
+function drawRides(ctx, n, dim = 1) {
+  ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = ctx.lineJoin = 'round';
+  for (let k = 0; k < n; k++) {
+    const f = rp.list[k]; if (f.role !== 'ride' || !onScreen(f)) continue;
+    strokeFlight(ctx, f, 0.2 * dim, 7); strokeFlight(ctx, f, RIDE.a * dim, RIDE.w);
+  }
+}
+const camView = v => ({ sc: v.sc * cine.z, ox: v.ox * cine.z - cine.tx, oy: v.oy * cine.z - cine.ty, w: v.w, h: v.h, z: cine.w > 0.5 ? WIDE.z : v.z });
 function drawTop() {
-  const ctx = glow.top.getContext('2d');
+  const ctx = glow.top.getContext('2d'), home = view;
   clearCanvas(glow.top);
   if (rp.active) return drawReplayTop(ctx);
+  view = camView(home); drawRides(ctx, rp.list.length, st.sel >= 0 ? 0.25 : 1); view = home;
   if (st.sel >= 0) {
     const f = FL[st.sel];
     if (f.g) drawSelected(ctx, f);
@@ -720,6 +732,10 @@ function stepCine(dt) {   // returns true while the camera is still moving
     else { cx = Math.max(0, Math.min(W, cx)); cy = Math.max(0, Math.min(H, cy)); tx = cx * (1 - S); ty = cy * (1 - S); }   // push in on it
     shots.push({ o, S, q, cx, cy, tx, ty, bw, bh });
   }
+  shots.forEach((p, j) => {   // a checkride takes the camera from a pull-back just before it
+    const k = p.S < 1 ? shots.find((x, i) => i > j && rp.list[x.o.k].role === 'ride') : null;
+    if (k) p.q *= 1 - smooth((rp.pos - k.o.k) / 0.8);
+  });
   for (const [j, { o, S, q: own, cx, cy, tx, ty, bw, bh }] of shots.entries()) {
     let q = own;   // a pull-back takes the camera from whatever came before it, and holds off push-ins after it
     shots.forEach((p, i) => { if (p.S < 1 && i !== j && (i > j || S >= 1)) q *= 1 - p.q; });
@@ -998,7 +1014,7 @@ function sprite(role) {   // glowing dot, drawn once per color
 }
 function drawReplayTop(ctx) {
   const N = rp.list.length, hi = Math.min(N - 1, Math.floor(rp.pos)), stars = new Set(rp.ms.filter(o => !o.m.still).map(o => o.k)), home = view;
-  view = { sc: home.sc * cine.z, ox: home.ox * cine.z - cine.tx, oy: home.oy * cine.z - cine.ty, w: home.w, h: home.h, z: cine.w > 0.5 ? WIDE.z : home.z };
+  view = camView(home);
   const one = (k, star) => {
     const f = rp.list[k], age = rp.pos - k, prog = Math.min(1, age / WIN);
     if (!onScreen(f)) return;
@@ -1011,17 +1027,20 @@ function drawReplayTop(ctx) {
       if (star) { ctx.globalAlpha = left; ctx.drawImage(sprite(f.role), x - 24, y - 24, 48, 48); ctx.globalAlpha = 1; }
       return;
     }
-    const base = baseAlpha(f), dash = f.kind === 'rt';
+    const ride = f.role === 'ride', base = ride ? RIDE.a : baseAlpha(f), dash = f.kind === 'rt', thin = ride ? RIDE.w : 1.1;
+    if (ride) { ctx.globalCompositeOperation = 'source-over'; strokeFlight(ctx, f, 0.2, 7, prog); }
     if (star && left > 0) {   // halo
       ctx.lineCap = ctx.lineJoin = 'round';
       for (const [w, a] of [[13, 0.10], [6, 0.22]]) { ctx.strokeStyle = `rgba(${c},${a * left})`; ctx.lineWidth = w; ctx.beginPath(); tracePath(ctx, f, prog); ctx.stroke(); }
     }
-    ctx.strokeStyle = `rgba(${c},${base + (0.95 - base) * left})`; ctx.lineWidth = (1.1 + (star ? 1.9 : 0.7) * left) * (dash && !left ? 0.8 : 1);
+    ctx.strokeStyle = `rgba(${c},${base + (0.95 - base) * left})`; ctx.lineWidth = (thin + (star ? 1.9 : 0.7) * left) * (dash && !left ? 0.8 : 1);
     if (dash) ctx.setLineDash([3, 5]);
     ctx.beginPath(); tracePath(ctx, f, prog); ctx.stroke(); ctx.setLineDash([]);
     if (prog < 1) { const r = star ? 20 : 12; ctx.drawImage(sprite(f.role), HEAD.x - r, HEAD.y - r, 2 * r, 2 * r); }
     if (star && cine.w > 0 && left > 0) stopLabels(ctx, f, cine.w * left * Math.min(1, age * 2));
+    ctx.globalCompositeOperation = 'lighter';
   };
+  drawRides(ctx, acc.n);
   ctx.globalCompositeOperation = 'lighter';
   for (let k = acc.n; k <= hi; k++) if (!stars.has(k)) one(k, false);
   if (cine.e > 0.004) {   // spotlight: the rest of the map falls into the dark
@@ -1127,7 +1146,7 @@ function drawChart(W, H, dpr) {
   for (const m of MS) {
     const x = X(FL[m.i].ft), y = Y(m.cum);
     TL.ms.push({ x, y, m });
-    ctx.fillStyle = m.major ? '#f4c86a' : '#8a95b4';
+    ctx.fillStyle = FL[m.i].role === 'ride' ? ROLE.ride.c : m.major ? '#f4c86a' : '#8a95b4';
     ctx.beginPath(); ctx.arc(x, y, m.major ? 3.6 : 2.2, 0, 7); ctx.fill();
     const w = ctx.measureText(m.short).width;
     if (m.major && x - w / 2 > lastR + 3) { ctx.fillStyle = '#e9edf7'; ctx.fillText(m.short, x - w / 2, y - 10); lastR = x + w / 2; }
