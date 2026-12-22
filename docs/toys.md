@@ -131,6 +131,10 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   snapshots every few dozen (`paintAcc`), so a jump doesn't redraw the log. Map + timeline (`#stage`)
   run wider than the column, and the page around them dims while playing. Keys: space, ←/→ one flight,
   shift+←/→ milestones, Esc.
+  **Before the first play or scrub** the map is empty (`rp.fresh`, `blank()`): no flights, no airport
+  rings, readout and playhead parked at flight one. A tail or day filter, or an opened flight, still
+  shows. Airport rings appear with the first flight there (`syncApts`). Once played, Esc, the end of a
+  run and closing the playhead chip show the whole log.
   **Moments (`moments()`):** what playback slows for = the JSON's milestones + long flights (150 to 400 nm
   out, or 4 h+; card = farthest field and hours). "The grind" card comes six flights after CFII and
   doesn't slow anything: from there playback speeds itself up (`RAMP`, `liveSpeed()`: ×2, ×4 from

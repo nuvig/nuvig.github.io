@@ -304,7 +304,8 @@ let D, FL, MS, MOM, TEND, map, glow, view = { sc: 1, ox: 0, oy: 0 };
 const st = { roles: new Set(['teach', 'learn', 'solo', 'pic', 'ride']), tail: null, day: null, sel: -1, q: '', speed: 1 };
 // playhead: active = the map shows the log up to pos; on = running; drag = being scrubbed.
 // pos counts flights in rp.list, fractional: flight k draws while pos goes k → k + WIN.
-const rp = { active: false, on: false, drag: false, pos: 0, rate: 0, last: 0, raf: 0, key: null, list: [], time: [], ms: [], auto: true };
+// fresh = nothing played or scrubbed yet: the map starts empty.
+const rp = { fresh: true, active: false, on: false, drag: false, pos: 0, rate: 0, last: 0, raf: 0, key: null, list: [], time: [], ms: [], auto: true };
 // milestone camera: z, tx, ty move the map (screen = home · z + t); spotlight strength e at x, y, radius r;
 // w = how far the wide layer has taken over
 const cine = { z: 1, tx: 0, ty: 0, e: 0, x: 0, y: 0, r: 0, w: 0 };
@@ -575,14 +576,22 @@ function syncBloom() {
 
 function clearCanvas(c) { const x = c.getContext('2d'); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); }
 
+const blank = () => rp.fresh && !st.tail && !st.day;   // a tail or a day shows its flights right away
 function redraw() {
   if (!glow || !glow.acc) return;
   syncList();
   glow._el.classList.toggle('dim', st.sel >= 0);
-  const n = rp.active ? Math.max(0, Math.min(rp.list.length, Math.floor(rp.pos - WIN - FADE))) : rp.list.length;
+  const n = rp.active ? Math.max(0, Math.min(rp.list.length, Math.floor(rp.pos - WIN - FADE))) : blank() ? 0 : rp.list.length;
   if (n !== acc.n) { paintAcc(acc, n); syncBloom(); }
   if (wide.el && (cine.w > 0 || (rp.active && !rp.drag))) paintAcc(wide, n);
-  drawTop();
+  drawTop(); syncApts();
+}
+let rings = [];   // {mk, i}: airport rings; each appears with the first flight there
+function syncApts() {
+  const at = rp.active ? rp.list[Math.min(rp.list.length - 1, Math.floor(rp.pos))].i : blank() ? -1 : Infinity;
+  if (at === rings.at) return;
+  rings.at = at;
+  for (const o of rings) { const on = o.i <= at; if (on !== o.on) { o.on = on; if (on) o.mk.addTo(map); else o.mk.remove(); } }
 }
 
 const ALT_STOPS = [[0, [63, 167, 255]], [15, [75, 227, 196]], [30, [198, 243, 107]], [45, [255, 211, 77]], [65, [255, 138, 76]], [90, [255, 79, 123]]];
@@ -638,7 +647,7 @@ function drawTop() {
   const ctx = glow.top.getContext('2d'), home = view;
   clearCanvas(glow.top);
   if (rp.active) return drawReplayTop(ctx);
-  view = camView(home); drawRides(ctx, rp.list.length, st.sel >= 0 ? 0.25 : 1); view = home;
+  view = camView(home); drawRides(ctx, blank() ? 0 : rp.list.length, st.sel >= 0 ? 0.25 : 1); view = home;
   if (st.sel >= 0) {
     const f = FL[st.sel];
     if (f.g) drawSelected(ctx, f);
@@ -764,6 +773,7 @@ function stepCine(dt) {   // returns true while the camera is still moving
 function play() {
   endParty(); syncList(); buildWide();
   if (!rp.list.length) return;
+  rp.fresh = false;
   if (!rp.active) {   // from the open flight, else from the start
     const k = st.sel >= 0 ? rp.list.findIndex(f => f.i >= st.sel) : -1;
     if (st.sel >= 0) selectFlight(-1, false);
@@ -782,7 +792,7 @@ function seek(p) {
   endParty(); syncList(); buildWide();
   if (!rp.list.length) return;
   if (st.sel >= 0) selectFlight(-1, false);
-  rp.active = true; rp.pos = Math.max(0, Math.min(endPos(), p));
+  rp.fresh = false; rp.active = true; rp.pos = Math.max(0, Math.min(endPos(), p));
   kick();
 }
 function playUI() {
@@ -1088,7 +1098,8 @@ function phaseAt(d) {
 let roHtml = '';
 function readout() {
   let f, count, h;
-  if (rp.active) {
+  if (blank() && st.sel < 0) { f = rp.list[0] || FL[0]; count = 1; h = f.cum - f.tt; }
+  else if (rp.active) {
     const k = Math.min(rp.list.length - 1, Math.floor(rp.pos)), g = rp.list[k - 1];
     f = rp.list[k]; count = k + 1;
     const from = g ? g.cum : f.cum - f.tt;
@@ -1153,7 +1164,8 @@ function drawChart(W, H, dpr) {
     if (m.major && x - w / 2 > lastR + 3) { ctx.fillStyle = '#e9edf7'; ctx.fillText(m.short, x - w / 2, y - 10); lastR = x + w / 2; }
   }
 }
-function headAt() {   // playhead time and hours; parked at the end when the whole log is showing
+function headAt() {   // playhead time and hours; parked at the start of an empty map, at the end when the whole log is showing
+  if (blank() && st.sel < 0) { const f = rp.list[0] || FL[0]; return { t: f.ft, h: hoursAt(f.ft), f }; }
   if (rp.active) {
     const k = Math.min(rp.list.length - 1, Math.floor(rp.pos)), t = timeAt(rp.pos);
     return { t, h: hoursAt(t), f: rp.list[k] };
@@ -1174,7 +1186,7 @@ function drawTimeline() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(tlBack, 0, 0);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const p = headAt(), x = TL.X(p.t), y = TL.Y(p.h);
-  if (rp.active) { ctx.fillStyle = '#090d1aa6'; ctx.fillRect(x, 0, W - x, H); }   // still to come
+  if (rp.active || (blank() && st.sel < 0)) { ctx.fillStyle = '#090d1aa6'; ctx.fillRect(x, 0, W - x, H); }   // still to come
   ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, 0, 2, H);
   ctx.fillStyle = '#f4c86a'; ctx.beginPath(); ctx.arc(x, y, rp.drag ? 9 : 7, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, rp.drag ? 4.5 : 3.5, 0, 7); ctx.fill();
@@ -1220,7 +1232,7 @@ function initTimeline() {
 }
 function nudge(d, far) {   // keyboard: a flight at a time, or milestone to milestone
   syncList(); if (!rp.list.length) return;
-  const p = rp.active ? rp.pos : endPos();
+  const p = rp.active ? rp.pos : blank() ? 0 : endPos();
   if (!far) return seek(Math.round(p) + d);
   const stops = rp.ms.map(o => o.k + WIN * 0.98);
   seek(d > 0 ? (stops.find(k => k > p + 0.1) ?? endPos()) : (stops.reverse().find(k => k < p - 0.1) ?? 0));
@@ -1526,10 +1538,11 @@ function initMap() {
   const rend = L.canvas({ pane: 'apts' });
   for (const [id, a] of Object.entries(D.airports)) {
     if (a[3] !== 'apt' || !a[4]) continue;
-    L.circleMarker([a[0], a[1]], { renderer: rend, radius: 2 + Math.sqrt(a[4]) * 0.16, color: '#e9edf7', weight: 1, opacity: 0.55, fillColor: '#090d1a', fillOpacity: 0.35 })
+    const mk = L.circleMarker([a[0], a[1]], { renderer: rend, radius: 2 + Math.sqrt(a[4]) * 0.16, color: '#e9edf7', weight: 1, opacity: 0.55, fillColor: '#090d1a', fillOpacity: 0.35 })
       .bindTooltip(`<b>${id}</b> · ${esc(a[2])} · ${a[4]} flight${a[4] > 1 ? 's' : ''}`, { className: 'apt', direction: 'top', offset: [0, -4] })
-      .on('click', () => { st.q = id; $('#q').value = id; renderLog(); $('#logbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); })
-      .addTo(map);
+      .on('click', () => { st.q = id; $('#q').value = id; renderLog(); $('#logbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    const f = FL.find(f => f.rt.includes(id));
+    rings.push({ mk, i: f ? f.i : 0, on: false });
   }
   map.fitBounds(L.latLngBounds([38.45, -77.25], [39.45, -75.85]));
   glow = new Glow(); glow.addTo(map);
@@ -1542,7 +1555,7 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
   $('#sub').textContent = `${dlabel(s.first)} → ${dlabel(s.last)} · ${fmt1(s.total)} h · ${fmt0(s.flights)} flights`;
   initMap(); legend(); filtersBar(); statsPanel(); ladder(); calendar(); fleetBars(); aptBars(); renderLog(); initTimeline();
   readout();
-  setTimeout(() => { if (!rp.active) party(true); buildWide(); syncList(); if (wide.n < 0) paintAcc(wide, rp.list.length); }, 2500);   // after the main map has loaded; warms its snapshots
+  setTimeout(() => { if (!rp.active) party(true); buildWide(); syncList(); if (wide.n < 0) paintAcc(wide, rp.list.length); if (blank()) { paintAcc(acc, rp.list.length); paintAcc(acc, 0); } }, 2500);   // after the main map has loaded; warms the snapshots
   $('#speed').innerHTML = [1, 2, 4, 8].map(v => `<span class="chip ${st.speed === v ? 'on' : ''}" data-v="${v}">×${v}</span>`).join('');
   $('#speed').querySelectorAll('.chip').forEach(c => c.onclick = () => { st.speed = +c.dataset.v; rp.auto = false; speedUI(); });   // a pick mid-grind sticks
   $('#mapwrap').addEventListener('pointerdown', () => endParty());
