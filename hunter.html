@@ -69,6 +69,8 @@ body.playing #mapwrap { border-color: #f4c86a66; box-shadow: 0 0 0 1px #0008, 0 
 #wish { position: absolute; inset: 0; z-index: 860; pointer-events: none; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 20px; text-align: center;
   opacity: 0; visibility: hidden; transform: scale(.94); transition: opacity 1.1s, transform 1.4s cubic-bezier(.2,.8,.2,1), visibility 1.1s; text-shadow: 0 2px 22px #000, 0 0 6px #000; }
 #wish.show { opacity: 1; visibility: visible; transform: none; }
+#wish .h { font: italic 600 clamp(20px, 2.7vw, 36px)/1 Georgia, serif; color: #000; margin-bottom: -4px;
+  text-shadow: 0 0 2px #fff, 0 0 5px #fff, 0 0 10px #ffe9b8, 0 0 20px #f4c86a, 0 0 34px #f4c86a; }   /* black on a dark map: the glow carries it */
 #wish .t { font: 600 clamp(30px, 5.2vw, 68px)/1.12 Georgia, serif; color: var(--gold); text-wrap: balance; }
 #wish .s { font: italic clamp(17px, 2vw, 27px)/1.35 Georgia, serif; }
 #filters { left: 14px; bottom: 12px; pointer-events: auto; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -233,7 +235,7 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
     <div id="filters" class="ov"></div>
     <div id="toast" class="ov"><div class="t"></div><div class="s num"></div></div>
     <canvas id="fx"></canvas>
-    <div id="wish" role="status"><div class="t">Merry Christmas from Jesse!</div><div class="s">Congratulations on this year's hard work.</div></div>
+    <div id="wish" role="status"><div class="h">Have a</div><div class="t">Merry Christmas, from Jesse!</div><div class="s">Congratulations on this year's hard work.</div></div>
   </section>
 
   <div id="timebar">
@@ -276,7 +278,7 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
     <div id="logbox"><table><thead><tr><th>Date</th><th>Aircraft</th><th>Route</th><th style="text-align:right">Hours</th><th>Remarks</th></tr></thead><tbody id="logbody"></tbody></table></div>
   </section>
 
-  <footer id="foot"></footer>
+  <footer><span>built Dec 22, 2026</span><span>14 iterations</span></footer>
 </div>
 <div id="caltip"></div>
 <div id="scrim"></div>
@@ -1574,9 +1576,6 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
     if (e.key === ' ' && (e.target === document.body || e.target.id === 'tlbox')) { toggle(); e.preventDefault(); }
   });
   window.addEventListener('resize', () => drawTimeline());
-  const a = D.stats;
-  $('#foot').innerHTML = (a.tracked_ff ? `<span>tracks → ForeFlight track logs · ${fmt0(a.tracked_ff)}</span>` : '') +
-    `<span>tracks → KANP ADS-B archive · ${a.archive_from} → · 60 nm${a.tracked_ff ? ' · ' + fmt0(a.tracked_adsb) : ''}</span>${a.tracked_kml ? '<span>first solo → ADS-B</span>' : ''}<span>untracked → logbook routes</span><span>${a.tracked} of ${fmt0(a.flights)} flights tracked</span><span>built ${D.built}</span>`;
 }).catch(err => { document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88">${err}</pre>`); console.error(err); });
 </script>
 </body>

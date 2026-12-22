@@ -142,6 +142,8 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   Picking a speed mid-grind turns the ramp off until playback is back before it.
   **Finale (`party()`):** when an unfiltered run reaches the end, fireworks, snow and the Christmas
   message play over the map (~13 s; message only under reduced motion); any interaction ends it.
+  **Footer:** build date and iteration count, typed in by hand; iterations = pushed commits touching
+  `hunter.html` (`git log --oneline -- hunter.html`, plus the one being made). Bump both with each change.
   **Sound (`snd*`):** Web Audio only, no files; runs while playing and in the finale, suspended otherwise.
   Pad in D (chords shorten as `liveSpeed()` climbs), filtered noise that follows `rp.rate`, one bell per
   flight (pitch = duration, pan = east/west, max ~14/s), chimes on moments, booms on bursts. Fades out over ~8 s after the last burst. Mute button
