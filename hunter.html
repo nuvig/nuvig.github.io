@@ -20,7 +20,7 @@ a { color: var(--gold); }
 header { padding: 22px 0 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 header h1 { margin: 0; font: 600 54px/1 Georgia, "Iowan Old Style", serif; letter-spacing: .5px; }
 header h1 span { color: var(--gold); }
-header .what { margin: 6px 0 0; font: italic 17px/1.35 Georgia, serif; color: #c9d1e8; }
+header .what { margin: 6px 0 0; font: italic 17px/1.35 Georgia, serif; color: #c9d1e8; text-wrap: balance; }
 header .sub { color: var(--dim); margin-top: 5px; font-size: 13.5px; }
 header .ded { color: var(--gold); font: italic 16px Georgia, serif; opacity: .9; }
 
@@ -66,6 +66,12 @@ body.playing #mapwrap { border-color: #f4c86a66; box-shadow: 0 0 0 1px #0008, 0 
 #toast .t { font: 600 24px Georgia, serif; color: var(--gold); }
 #toast.major .t { font-size: 34px; line-height: 1.2; }
 #toast .s { font-size: 13px; color: var(--dim); }
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 850; pointer-events: none; }
+#wish { position: absolute; inset: 0; z-index: 860; pointer-events: none; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 20px; text-align: center;
+  opacity: 0; visibility: hidden; transform: scale(.94); transition: opacity 1.1s, transform 1.4s cubic-bezier(.2,.8,.2,1), visibility 1.1s; text-shadow: 0 2px 22px #000, 0 0 6px #000; }
+#wish.show { opacity: 1; visibility: visible; transform: none; }
+#wish .t { font: 600 clamp(30px, 5.2vw, 68px)/1.12 Georgia, serif; color: var(--gold); text-wrap: balance; }
+#wish .s { font: italic clamp(17px, 2vw, 27px)/1.35 Georgia, serif; }
 #filters { left: 14px; bottom: 12px; pointer-events: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .leaflet-control-attribution { background: #0009 !important; color: #889 !important; font-size: 10px; }
 .leaflet-control-attribution a { color: #aab !important; }
@@ -200,7 +206,7 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
   td.rm { display: none; }
   #tl { height: 122px; }
 }
-@media (prefers-reduced-motion: reduce) { #scrim, #mapwrap, #stage::before, #toast { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #scrim, #mapwrap, #stage::before, #toast, #wish { transition: none; } }
 </style>
 </head>
 <body>
@@ -208,7 +214,7 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
   <header>
     <div>
       <h1>Hunter<span>.</span></h1>
-      <p class="what">A re-creation of his time as a pilot, from the hard moments to the beautiful ones.</p>
+      <p class="what">Every flight since day one, flown again: the hard days, the long nights, the first time alone.</p>
       <div class="sub num" id="sub"></div>
     </div>
     <div class="ded">Merry Christmas · 2026</div>
@@ -222,6 +228,8 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
     <div id="legend" class="ov"></div>
     <div id="filters" class="ov"></div>
     <div id="toast" class="ov"><div class="t"></div><div class="s num"></div></div>
+    <canvas id="fx"></canvas>
+    <div id="wish" role="status"><div class="t">Merry Christmas from Jesse!</div><div class="s">Congratulations on this year's hard work.</div></div>
   </section>
 
   <div id="timebar">
@@ -271,8 +279,8 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
 <script>
 'use strict';
 const ROLE = {
-  teach: { c: '#f4c86a', rgb: [244, 200, 106], label: 'instructing' },
-  learn: { c: '#5ec8f2', rgb: [94, 200, 242], label: 'dual' },
+  teach: { c: '#f4c86a', rgb: [244, 200, 106], label: 'dual given' },
+  learn: { c: '#5ec8f2', rgb: [94, 200, 242], label: 'dual received' },
   solo:  { c: '#ff7aa8', rgb: [255, 122, 168], label: 'solo' },
   pic:   { c: '#8be39a', rgb: [139, 227, 154], label: 'PIC' },
   ground:{ c: '#56618a', rgb: [86, 97, 138], label: 'ground' },
@@ -285,10 +293,10 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const dlabel = d => `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
 
 let D, FL, MS, MOM, TEND, map, glow, view = { sc: 1, ox: 0, oy: 0 };
-const st = { roles: new Set(['teach', 'learn', 'solo', 'pic']), tail: null, day: null, sel: -1, q: '', speed: 2 };
+const st = { roles: new Set(['teach', 'learn', 'solo', 'pic']), tail: null, day: null, sel: -1, q: '', speed: 1 };
 // playhead: active = the map shows the log up to pos; on = running; drag = being scrubbed.
 // pos counts flights in rp.list, fractional: flight k draws while pos goes k → k + WIN.
-const rp = { active: false, on: false, drag: false, pos: 0, rate: 0, last: 0, raf: 0, key: null, list: [], time: [], ms: [] };
+const rp = { active: false, on: false, drag: false, pos: 0, rate: 0, last: 0, raf: 0, key: null, list: [], time: [], ms: [], auto: true };
 // milestone camera: z, tx, ty move the map (screen = home · z + t); spotlight strength e at x, y, radius r;
 // w = how far the wide layer has taken over
 const cine = { z: 1, tx: 0, ty: 0, e: 0, x: 0, y: 0, r: 0, w: 0 };
@@ -351,23 +359,28 @@ function prep() {
   moments();
 }
 
-// What playback slows down for: the milestones, the long flights, and the start of the grind.
+// What playback slows down for: the milestones and the long flights. After CFII comes the grind: a card
+// that doesn't slow anything, then ×2, ×4 from 500 hours, ×8 from the first multi.
+let RAMP = [];   // [flight index, least speed from there on]
 function moments() {
   const K = D.airports.KANP, cs = Math.cos(K[0] * Math.PI / 180), kx = wx(K[1]), ky = wy(K[0]);
   const nm = (x, y) => Math.hypot(x - kx, y - ky) * 360 / 256 * 60 * cs;   // near enough at this range
   const have = new Set(MS.map(m => m.i)), all = MS.map(m => ({ ...m, lo: m.major ? 0.8 : 1.8 }));
+  const at = short => (MS.find(m => m.short === short) || { i: -1 }).i, cfii = at('CFII');
+  const g = cfii < 0 ? null : FL.find(f => f.i >= cfii + 6 && f.role === 'teach' && f.tt > 0);   // once the CFII card has gone
   for (const f of FL) {
     if (!(f.tt > 0) || !f.g || f.g.n < 2 || have.has(f.i)) continue;
+    if (g && f.i >= g.i && f.role === 'teach') continue;   // with students: part of the grind
     let far = 0; for (let k = 0; k < f.g.n; k++) far = Math.max(far, nm(f.g.x[k], f.g.y[k]));
     if (far > 400 || (far < 150 && f.tt < 4)) continue;   // past 400: flown out there, not from here
     const ap = [...new Set(f.rt)].filter(id => D.airports[id] && D.airports[id][3] === 'apt');
     const d = id => nm(wx(D.airports[id][1]), wy(D.airports[id][0])), top = ap.reduce((a, b) => d(b) > d(a) ? b : a, ap[0]);
     all.push({ d: f.d, i: f.i, cum: f.cum, short: 'long' + f.i, exact: true, lo: 1.1, label: `${top} · ${fmt1(f.tt)} h`, sub: `${dlabel(f.d)} · ${fmt0(far)} nm out · ${ap.join(' ')}` });
   }
-  const tch = FL.filter(f => f.role === 'teach' && f.tt > 0), day = f => Date.parse(f.d) / 864e5;
-  const g = tch.find((f, k) => tch[k + 7] && day(tch[k + 7]) - day(f) < 7);   // first week with 8 flights
-  if (g) all.push({ d: g.d, i: g.i, cum: g.cum, short: 'grind', major: true, exact: true, still: true, len: 11, lo: 4, label: 'The grind',
-    sub: `${dlabel(g.d)} → · ${fmt0(tch.length)} flights instructing · ${fmt1(D.stats.given)} h · ${D.stats.students} students` });
+  const tch = FL.filter(f => f.role === 'teach' && f.tt > 0);
+  if (g) all.push({ d: g.d, i: g.i, cum: g.cum, short: 'grind', major: true, exact: true, still: true, secs: 5.5, label: 'The grind',
+    sub: `${fmt0(tch.length)} flights · ${fmt1(D.stats.given)} h dual given · ${D.stats.students} students` });
+  RAMP = g ? [[g.i, 2], [at('500 h'), 4], [at('ME'), 8]].filter(x => x[0] >= g.i) : [];
   MOM = all.sort((a, b) => a.i - b.i);
 }
 
@@ -655,14 +668,22 @@ function posAt(t) {
 }
 
 // Slow motion: 1 while moment o draws, easing to 0 on both sides
-function near({ m, k }, ramp, hold = m.len ? m.len - 2 : WIN) {
+function near({ m, k }, ramp, hold = WIN) {
   const d = rp.pos < k ? k - rp.pos : Math.max(0, rp.pos - k - hold);
   return 1 - smooth(d / ramp);
 }
+function liveSpeed() {   // the chosen speed, or faster once the grind is on
+  const f = rp.active && rp.list[Math.min(rp.list.length - 1, Math.floor(rp.pos))];
+  if (!f || !RAMP.length) return st.speed;
+  if (f.i < RAMP[0][0]) rp.auto = true;
+  if (!rp.auto || st.tail || st.day) return st.speed;
+  return RAMP.reduce((v, [i, s]) => f.i >= i ? Math.max(v, s) : v, st.speed);
+}
 function targetRate() {   // flights per second
-  const base = 5 * st.speed, ramp = Math.max(5, base * 0.35);
+  const base = 5 * liveSpeed(), ramp = Math.max(5, base * 0.35);
   let v = base;
   for (const o of rp.ms) {
+    if (!o.m.lo) continue;
     const lo = Math.min(base, o.m.lo * st.speed / 2), e = near(o, ramp);
     v = Math.min(v, base * Math.pow(lo / base, e));   // geometric: speed eases evenly by eye
   }
@@ -670,7 +691,10 @@ function targetRate() {   // flights per second
 }
 function currentMs() {   // card under the playhead
   let hit = null;
-  for (const o of rp.ms) if (rp.pos >= o.k && rp.pos < o.k + (o.m.len || WIN + 1.4)) hit = o;
+  rp.ms.forEach((o, j) => {
+    const next = rp.ms[j + 1], end = o.m.secs ? Math.min(o.k + o.m.secs * 5 * Math.max(2, st.speed), next ? next.k : 1e9) : o.k + WIN + 1.4;
+    if (rp.pos >= o.k && rp.pos < end) hit = o;
+  });
   return hit;
 }
 function stepCine(dt) {   // returns true while the camera is still moving
@@ -715,7 +739,7 @@ function stepCine(dt) {   // returns true while the camera is still moving
 }
 
 function play() {
-  syncList(); buildWide();
+  endParty(); syncList(); buildWide();
   if (!rp.list.length) return;
   if (!rp.active) {   // from the open flight, else from the start
     const k = st.sel >= 0 ? rp.list.findIndex(f => f.i >= st.sel) : -1;
@@ -730,9 +754,9 @@ function play() {
 }
 function pause() { rp.on = false; playUI(); kick(); }
 function toggle() { rp.on ? pause() : play(); }
-function leave() { rp.on = rp.active = rp.drag = false; playUI(); kick(); }   // back to the whole log
+function leave() { endParty(); rp.on = rp.active = rp.drag = false; playUI(); kick(); }   // back to the whole log
 function seek(p) {
-  syncList(); buildWide();
+  endParty(); syncList(); buildWide();
   if (!rp.list.length) return;
   if (st.sel >= 0) selectFlight(-1, false);
   rp.active = true; rp.pos = Math.max(0, Math.min(endPos(), p));
@@ -740,7 +764,7 @@ function seek(p) {
 }
 function playUI() {
   const b = $('#play'); b.textContent = rp.on ? '❚❚' : '▶'; b.setAttribute('aria-label', rp.on ? 'pause' : 'play');
-  document.body.classList.toggle('playing', rp.on);
+  document.body.classList.toggle('playing', rp.on || fx.on);
   filtersBar();
 }
 // One loop for everything that moves; pointer events only set state, so a fast drag is one paint a frame.
@@ -751,12 +775,99 @@ function tick(now) {
   if (rp.on && !rp.drag) {
     rp.rate += (targetRate() - rp.rate) * (1 - Math.exp(-dt / 160));
     rp.pos += dt / 1000 * rp.rate;
-    if (rp.pos >= endPos()) { rp.on = rp.active = false; rp.pos = 0; playUI(); }
+    if (rp.pos >= endPos()) { rp.on = rp.active = false; rp.pos = 0; if (!st.tail && !st.day) party(); playUI(); }
   }
   const moving = stepCine(dt);
-  redraw(); card(); readout(); drawTimeline();
+  redraw(); card(); readout(); drawTimeline(); speedUI();
   if (!rp.on) filtersBar();
   if ((rp.on || moving) && !rp.raf) rp.raf = requestAnimationFrame(tick);
+}
+
+function speedUI() {
+  const v = liveSpeed(), el = $('#speed');
+  if (el._v !== v) { el._v = v; el.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.v === v)); }
+}
+
+// ---------------------------------------------------------------- the end: fireworks, snow, the message
+const fx = { on: false, t: 0, last: 0, raf: 0, next: 0, w: 0, h: 0, rockets: [], sparks: [], snow: [] };
+const SHOW = { launch: 7600, out: 12000, end: 13500 };   // ms: last rocket, everything fading, gone
+const FXC = ['#f4c86a', '#ff5a5f', '#7be38f', '#5ec8f2', '#ff7aa8', '#ffffff'];
+const rnd = (a, b) => a + Math.random() * (b - a);
+function fxSize() {
+  const c = $('#fx'), box = $('#mapwrap'), ctx = c.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  fx.w = box.clientWidth; fx.h = box.clientHeight;
+  const w = Math.round(fx.w * dpr), h = Math.round(fx.h * dpr);
+  if (c.width === w && c.height === h) return;
+  c.width = w; c.height = h; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function party(warm) {   // warm: half a second, unseen, at load; the first sparks otherwise cost a ~300 ms frame
+  fxSize();
+  Object.assign(fx, { on: true, t: 0, last: performance.now(), next: 700, rockets: [], sparks: [], snow: [] });
+  fx.stop = warm ? 500 : SHOW.end; $('#fx').style.opacity = warm ? 0.01 : 1;
+  if (!warm) $('#wish').classList.add('show');
+  if (!calm.matches) {
+    for (let i = Math.round(Math.min(420, fx.w * fx.h / 2000)); i--;) fx.snow.push({ x: rnd(0, fx.w), y: rnd(-fx.h, 0), r: rnd(0.8, 2.8), p: rnd(0, 7) });
+    for (const [x, y] of [[0.5, 0.3], [0.2, 0.36], [0.8, 0.36]]) burst(x * fx.w, y * fx.h, 1.25);
+  }
+  cancelAnimationFrame(fx.raf); fx.raf = requestAnimationFrame(partyTick);
+}
+function endParty() {
+  if (!fx.on) return;
+  fx.on = false; cancelAnimationFrame(fx.raf); clearCanvas($('#fx')); $('#wish').classList.remove('show'); playUI();
+}
+function burst(x, y, k = 1) {
+  const c = FXC[Math.random() * FXC.length | 0], c2 = Math.random() < 0.35 ? '#ffffff' : c, willow = Math.random() < 0.25;
+  const n = willow ? 110 : 150, v = Math.min(fx.w * 1.2, fx.h * 1.4) * 1.05 * k * rnd(0.8, 1.1);
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 2 * Math.PI), s = v * Math.sqrt(rnd(0.12, 1));
+    fx.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, life: rnd(1.1, 2) * (willow ? 1.5 : 1), c: willow ? '#f4c86a' : i % 3 ? c : c2 });
+  }
+  fx.sparks.push({ x, y, vx: 0, vy: 0, age: 0, life: 0.35, flash: v * 0.36 });
+}
+function partyTick(now) {
+  const dt = Math.max(0, Math.min(50, now - fx.last)) / 1000, ctx = $('#fx').getContext('2d'), { w, h } = fx;
+  fx.last = now; fx.t += dt * 1000;
+  if (fx.t >= fx.stop) return endParty();
+  if (fx.t >= SHOW.out) $('#wish').classList.remove('show');
+  const fade = 1 - smooth((fx.t - SHOW.out) / (SHOW.end - SHOW.out));
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = `rgba(3,5,12,${0.6 * fade * smooth(fx.t / 500)})`; ctx.fillRect(0, 0, w, h);   // the finished map, dimmed
+  if (!calm.matches) {
+    if (fx.t >= fx.next && fx.t < SHOW.launch) {
+      const last = fx.t > SHOW.launch - 700;   // a last salvo
+      for (let i = last ? 5 : 1; i--;) { const y = rnd(0.12, 0.42) * h; fx.rockets.push({ x: rnd(0.12, 0.88) * w, y: h, top: y, v: -(h - y) / rnd(0.55, 0.75) }); }
+      fx.next = last ? 1e9 : fx.t + rnd(280, 560);
+    }
+    ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.8 * fade; ctx.beginPath();
+    for (const f of fx.snow) {
+      f.y += (22 + f.r * 26) * dt; f.x += Math.sin(fx.t / 1100 + f.p) * 14 * dt;
+      if (f.y > h + 4) { f.y = -4; f.x = rnd(0, w); }
+      ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, 7);
+    }
+    ctx.fill();
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    fx.rockets = fx.rockets.filter(p => {
+      p.y += p.v * dt;
+      if (p.y <= p.top) { burst(p.x, p.top); return false; }
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y + 22); ctx.stroke();
+      return true;
+    });
+    const drag = Math.exp(-2.3 * dt);
+    fx.sparks = fx.sparks.filter(p => {
+      p.age += dt; const u = p.age / p.life; if (u >= 1) return false;
+      if (p.flash) {
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.flash); g.addColorStop(0, `rgba(255,240,210,${0.22 * (1 - u)})`); g.addColorStop(1, 'rgba(255,240,210,0)');
+        ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(p.x - p.flash, p.y - p.flash, 2 * p.flash, 2 * p.flash); return true;
+      }
+      p.vx *= drag; p.vy = p.vy * drag + 95 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      ctx.globalAlpha = Math.pow(1 - u, 1.3) * fade; ctx.strokeStyle = p.c; ctx.lineWidth = 2.4 * (1 - u * 0.6);
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.09, p.y - p.vy * 0.09 - 0.1); ctx.stroke();
+      ctx.globalAlpha *= 0.22; ctx.lineWidth *= 3.4; ctx.stroke();   // glow
+      return true;
+    });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  fx.raf = requestAnimationFrame(partyTick);
 }
 
 const sprites = {};
@@ -986,6 +1097,7 @@ function boundsOf(list) {
 }
 let profAnim = 0;
 function selectFlight(i, fly) {
+  if (i >= 0) endParty();
   cancelAnimationFrame(profAnim); probe = null;
   st.sel = i;
   if (i >= 0 && rp.active) leave();
@@ -1122,7 +1234,7 @@ function filtersBar() {
   el.querySelectorAll('.chip').forEach(c => c.onclick = () => { if (c.dataset.x === 'head') return leave(); st[c.dataset.x] = null; refresh(true); });
 }
 function refresh(refit) {
-  rp.on = false; syncList();   // the playhead keeps its date
+  endParty(); rp.on = false; syncList();   // the playhead keeps its date
   legend(); playUI(); renderLog(); fleetBars(); kick();
   if (refit) fitVisible();
 }
@@ -1136,7 +1248,7 @@ function home() { map.flyToBounds(L.latLngBounds([38.45, -77.25], [39.45, -75.85
 function statsPanel() {
   const s = D.stats;
   const tiles = [
-    ['total', fmt1(s.total), 'h'], ['instructing', fmt1(s.given), 'h'], ['PIC', fmt1(s.pic), 'h'], ['dual received', fmt1(s.recv), 'h'],
+    ['total', fmt1(s.total), 'h'], ['dual given', fmt1(s.given), 'h'], ['PIC', fmt1(s.pic), 'h'], ['dual received', fmt1(s.recv), 'h'],
     ['night', fmt1(s.night), 'h'], ['actual', fmt1(s.act), 'h'], ['hood', fmt1(s.sim), 'h'], ['cross-country', fmt1(s.xc), 'h'],
     ['flights', fmt0(s.flights), ''], ['approaches', fmt0(s.appr), ''], ['airports', s.airports, ''], ['aircraft', s.aircraft, ''],
     ['students', s.students, ''], ['tracks', s.tracked, ''],
@@ -1292,9 +1404,10 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
   $('#sub').textContent = `${dlabel(s.first)} → ${dlabel(s.last)} · ${fmt1(s.total)} h · ${fmt0(s.flights)} flights`;
   initMap(); legend(); filtersBar(); statsPanel(); ladder(); calendar(); fleetBars(); aptBars(); renderLog(); initTimeline();
   readout();
-  setTimeout(() => { buildWide(); syncList(); if (wide.n < 0) paintAcc(wide, rp.list.length); }, 2500);   // after the main map has loaded; warms its snapshots
+  setTimeout(() => { if (!rp.active) party(true); buildWide(); syncList(); if (wide.n < 0) paintAcc(wide, rp.list.length); }, 2500);   // after the main map has loaded; warms its snapshots
   $('#speed').innerHTML = [1, 2, 4, 8].map(v => `<span class="chip ${st.speed === v ? 'on' : ''}" data-v="${v}">×${v}</span>`).join('');
-  $('#speed').querySelectorAll('.chip').forEach(c => c.onclick = () => { st.speed = +c.dataset.v; $('#speed').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); });
+  $('#speed').querySelectorAll('.chip').forEach(c => c.onclick = () => { st.speed = +c.dataset.v; rp.auto = false; speedUI(); });   // a pick mid-grind sticks
+  $('#mapwrap').addEventListener('pointerdown', endParty);
   drawTimeline();   // after the speed chips: they set its width
   $('#play').onclick = toggle;
   $('#q').oninput = e => { st.q = e.target.value; renderLog(); };

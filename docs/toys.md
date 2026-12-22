@@ -132,7 +132,12 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   run wider than the column, and the page around them dims while playing. Keys: space, ←/→ one flight,
   shift+←/→ milestones, Esc.
   **Moments (`moments()`):** what playback slows for = the JSON's milestones + long flights (150 to 400 nm
-  out, or 4 h+; card = farthest field and hours) + "The grind" (first week with 8 instructing flights).
+  out, or 4 h+; card = farthest field and hours). "The grind" card comes six flights after CFII and
+  doesn't slow anything: from there playback speeds itself up (`RAMP`, `liveSpeed()`: ×2, ×4 from
+  500 h, ×8 from the first multi; default ×1), and long flights with students no longer get a moment.
+  Picking a speed mid-grind turns the ramp off until playback is back before it.
+  **Finale (`party()`):** when an unfiltered run reaches the end, fireworks, snow and the Christmas
+  message play over the map (~13 s; message only under reduced motion); any interaction ends it.
   A flight that doesn't fit the view pulls the camera back: tiles for the home view don't reach that far,
   so a `.wide` layer (z7 CARTO tiles 33-41 × 45-51 plus the whole log on its own canvas) fades in as the
   map pane scales down. The timeline's "the grind" bracket runs CFI → end of log.
