@@ -634,12 +634,12 @@ function drawSelected(ctx, f) {
 }
 
 // Checkrides stay on the top canvas: in the additive glow red would wash out to gold.
-const RIDE = { a: 0.92, w: 1.9 };
+const RIDE = { a: 0.4, g: 0.07, w: 1.5 };   // settled: line, glow, width; bright only while being flown
 function drawRides(ctx, n, dim = 1) {
   ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = ctx.lineJoin = 'round';
   for (let k = 0; k < n; k++) {
     const f = rp.list[k]; if (f.role !== 'ride' || !onScreen(f)) continue;
-    strokeFlight(ctx, f, 0.2 * dim, 7); strokeFlight(ctx, f, RIDE.a * dim, RIDE.w);
+    strokeFlight(ctx, f, RIDE.g * dim, 7); strokeFlight(ctx, f, RIDE.a * dim, RIDE.w);
   }
 }
 const camView = v => ({ sc: v.sc * cine.z, ox: v.ox * cine.z - cine.tx, oy: v.oy * cine.z - cine.ty, w: v.w, h: v.h, z: cine.w > 0.5 ? WIDE.z : v.z });
@@ -1039,7 +1039,7 @@ function drawReplayTop(ctx) {
       return;
     }
     const ride = f.role === 'ride', base = ride ? RIDE.a : baseAlpha(f), dash = f.kind === 'rt', thin = ride ? RIDE.w : 1.1;
-    if (ride) { ctx.globalCompositeOperation = 'source-over'; strokeFlight(ctx, f, 0.2, 7, prog); }
+    if (ride) { ctx.globalCompositeOperation = 'source-over'; strokeFlight(ctx, f, RIDE.g + (0.2 - RIDE.g) * left, 7, prog); }
     if (star && left > 0) {   // halo
       ctx.lineCap = ctx.lineJoin = 'round';
       for (const [w, a] of [[13, 0.10], [6, 0.22]]) { ctx.strokeStyle = `rgba(${c},${a * left})`; ctx.lineWidth = w; ctx.beginPath(); tracePath(ctx, f, prog); ctx.stroke(); }
