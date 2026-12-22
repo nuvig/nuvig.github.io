@@ -837,9 +837,9 @@ function party(warm) {   // warm: half a second, unseen, at load; the first spar
   }
   cancelAnimationFrame(fx.raf); fx.raf = requestAnimationFrame(partyTick);
 }
-function endParty() {
+function endParty(ran) {   // ran: to the end, not cut short
   if (!fx.on) return;
-  fx.on = false; cancelAnimationFrame(fx.raf); clearCanvas($('#fx')); $('#wish').classList.remove('show'); playUI();
+  fx.on = false; if (ran) sndSync(true); cancelAnimationFrame(fx.raf); clearCanvas($('#fx')); $('#wish').classList.remove('show'); playUI();
 }
 function burst(x, y, k = 1) {
   const c = FXC[Math.random() * FXC.length | 0], c2 = Math.random() < 0.35 ? '#ffffff' : c, willow = Math.random() < 0.25;
@@ -854,7 +854,7 @@ function burst(x, y, k = 1) {
 function partyTick(now) {
   const dt = Math.max(0, Math.min(50, now - fx.last)) / 1000, ctx = $('#fx').getContext('2d'), { w, h } = fx;
   fx.last = now; fx.t += dt * 1000;
-  if (fx.t >= fx.stop) return endParty();
+  if (fx.t >= fx.stop) return endParty(true);
   if (fx.t >= SHOW.out) $('#wish').classList.remove('show');
   const fade = 1 - smooth((fx.t - SHOW.out) / (SHOW.end - SHOW.out));
   ctx.clearRect(0, 0, w, h);
@@ -928,7 +928,7 @@ function sndInit() {
   const w = c.createBufferSource(); w.buffer = snd.noise; w.loop = true; w.connect(snd.airF); w.start();
   return true;
 }
-function sndSync() {   // sound follows playback and the finale
+function sndSync(slow) {   // sound follows playback and the finale; slow: let the finale's fade finish
   const want = snd.on && !document.hidden && (rp.on || (fx.on && !fx.warm));
   if (want === snd.live) return;
   if (want && !snd.ctx && !sndInit()) return;
@@ -937,7 +937,7 @@ function sndSync() {   // sound follows playback and the finale
   clearTimeout(snd.off); clearInterval(snd.timer);
   g.cancelScheduledValues(t);
   if (want) { c.resume(); g.setTargetAtTime(0.8, t, 0.5); snd.timer = setInterval(sndTick, 200); sndTick(); }
-  else { g.setTargetAtTime(0, t, 0.35); snd.off = setTimeout(() => c.suspend(), 2500); }
+  else { g.setTargetAtTime(0, t, slow ? 1.4 : 0.35); snd.off = setTimeout(() => c.suspend(), slow ? 8000 : 2500); }
 }
 function sndTick() {   // air and brightness; the next chord a little ahead of time
   const c = snd.ctx, t = c.currentTime, v = fx.on ? 1 : liveSpeed(), at = rp.list.length ? Math.min(1, rp.pos / rp.list.length) : 0;
@@ -994,6 +994,7 @@ function sndFinale() {
   if (!snd.live) return;
   const t = snd.ctx.currentTime;
   snd.next = t; sndTick();   // home to D
+  snd.out.gain.setTargetAtTime(0, t + 9, 2);   // the last sparks die around 9 s; then a long fade
   [62, 66, 69, 74, 78, 81, 86].forEach((n, i) => bell(t + 0.5 + i * 0.16, n, 0.1, (i - 3) * 0.2, 3.4));
   for (let a = 2.6; a < 11; a += rnd(0.35, 0.75)) bell(t + a, PENTA[Math.random() * 7 | 0], rnd(0.03, 0.06), rnd(-0.8, 0.8), 2.4);   // snow
 }
@@ -1544,10 +1545,10 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
   setTimeout(() => { if (!rp.active) party(true); buildWide(); syncList(); if (wide.n < 0) paintAcc(wide, rp.list.length); }, 2500);   // after the main map has loaded; warms its snapshots
   $('#speed').innerHTML = [1, 2, 4, 8].map(v => `<span class="chip ${st.speed === v ? 'on' : ''}" data-v="${v}">×${v}</span>`).join('');
   $('#speed').querySelectorAll('.chip').forEach(c => c.onclick = () => { st.speed = +c.dataset.v; rp.auto = false; speedUI(); });   // a pick mid-grind sticks
-  $('#mapwrap').addEventListener('pointerdown', endParty);
+  $('#mapwrap').addEventListener('pointerdown', () => endParty());
   drawTimeline();   // after the speed chips: they set its width
   $('#play').onclick = toggle;
-  $('#snd').onclick = sndToggle; sndUI(); document.addEventListener('visibilitychange', sndSync);
+  $('#snd').onclick = sndToggle; sndUI(); document.addEventListener('visibilitychange', () => sndSync());
   $('#q').oninput = e => { st.q = e.target.value; renderLog(); };
   $('#logbody').onclick = e => { const tr = e.target.closest('tr.f'); if (!tr) return; const i = +tr.dataset.i; selectFlight(st.sel === i ? -1 : i, true); };
   document.addEventListener('keydown', e => {

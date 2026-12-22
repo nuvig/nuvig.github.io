@@ -140,7 +140,7 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   message play over the map (~13 s; message only under reduced motion); any interaction ends it.
   **Sound (`snd*`):** Web Audio only, no files; runs while playing and in the finale, suspended otherwise.
   Pad in D (chords shorten as `liveSpeed()` climbs), filtered noise that follows `rp.rate`, one bell per
-  flight (pitch = duration, pan = east/west, max ~14/s), chimes on moments, booms on bursts. Mute button
+  flight (pitch = duration, pan = east/west, max ~14/s), chimes on moments, booms on bursts. Fades out over ~8 s after the last burst. Mute button
   under play / `m`, kept in localStorage `hunter-sound`.
   A flight that doesn't fit the view pulls the camera back: tiles for the home view don't reach that far,
   so a `.wide` layer (z7 CARTO tiles 33-41 × 45-51 plus the whole log on its own canvas) fades in as the
