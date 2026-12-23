@@ -222,8 +222,8 @@ body.locked > :not(#lock) { display: none; }
 #lock.open { opacity: 0; pointer-events: none; }
 #lock form { width: min(100%, 520px); text-align: center; transition: opacity .5s; }
 #lock.wait form { opacity: 0; }
-#lock p { margin: 0 0 12px; font: 400 23px/1.4 Georgia, "Iowan Old Style", serif; text-wrap: balance; }
-#lock p.ask { margin: 26px 0 20px; font-style: italic; color: var(--gold); }
+#lock p { margin: 0 0 12px; font: 400 22px/1.4 system-ui, sans-serif; text-wrap: balance; }
+#lock p.ask { margin: 26px 0 20px; font: italic 25px/1.4 Georgia, "Iowan Old Style", serif; color: var(--gold); }
 #lock .row { display: flex; border-bottom: 1px solid #3a4a7c; transition: border-color .3s; }
 #lock .row:focus-within { border-color: var(--gold); }
 #lock input { flex: 1; min-width: 0; padding: 10px 0 10px 44px; border: 0; outline: 0; background: none; color: var(--text); font: 20px system-ui; text-align: center; }
@@ -240,11 +240,10 @@ body.locked > :not(#lock) { display: none; }
 <body class="locked">
 <div id="lock" class="wait">
   <form autocomplete="off">
-    <p>A racetrack with no finish line.</p>
-    <p>Right turns, unless you're told left.</p>
-    <p>A minute inbound, ninety seconds up high.</p>
-    <p>Three ways in. The way out comes with a time.</p>
-    <p class="ask">What am I?</p>
+    <p>Hold South of DVV R-190, 66 DME.</p>
+    <p>Left turns.</p>
+    <p>DTK: 010°.</p>
+    <p class="ask">Entry?</p>
     <div class="row"><input id="ans" type="text" aria-label="answer" placeholder="answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button aria-label="submit">→</button></div>
     <output aria-live="polite"></output>
   </form>
@@ -310,7 +309,7 @@ body.locked > :not(#lock) { display: none; }
     <div id="logbox"><table><thead><tr><th>Date</th><th>Aircraft</th><th>Route</th><th style="text-align:right">Hours</th><th>Remarks</th></tr></thead><tbody id="logbody"></tbody></table></div>
   </section>
 
-  <footer><span>built Dec 23, 2026</span><span>15 iterations</span></footer>
+  <footer><span>built Dec 23, 2026</span><span>17 iterations</span></footer>
 </div>
 <div id="caltip"></div>
 <div id="scrim"></div>
@@ -1616,7 +1615,7 @@ function boot(j) {
 const norm = s => s.normalize('NFKD').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => !/^(a|an|the|its|it|is|im|i|am|you|youre|are|in|this|that)$/.test(w)).join('');
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 let bin = null;
-const getBin = () => bin || (bin = fetch('data/hunter/hunter.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).catch(e => { bin = null; throw e; }));
+const getBin = () => bin || (bin = fetch('data/hunter/hunter.bin', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).catch(e => { bin = null; throw e; }));
 
 async function unlock(answer) {   // the log, or null for a wrong answer
   const buf = await getBin(), n = new DataView(buf).getUint32(0, true), S = crypto.subtle;
