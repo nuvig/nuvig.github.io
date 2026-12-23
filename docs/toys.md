@@ -122,7 +122,7 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   answer via PBKDF2, 600k rounds), so nothing loads until the riddle is solved. Answers live only in the
   off-repo `lock.js`; **never write the answer, or the plain JSON, in this repo**. `norm()` in the page is
   also what `lock.js` uses: rerun it after changing `norm()`. A solved answer stays in localStorage
-  `hunter-key`. Wrong → "unable".
+  `hunter-key`. The backdrop is the encrypted file in hex.
   Glow map of every flight colored by role (dual given / dual received / solo / PIC / checkride; checkrides = `ck`, red, drawn above the glow, bright only while being flown: `RIDE`), a replay through the log, a
   cumulative-hours timeline with rating bands, a per-flight card
   (altitude-colored track, profile, "fly it", ←/→ steps), then totals, milestones, a calendar

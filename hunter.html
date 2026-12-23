@@ -216,35 +216,49 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
 @media (prefers-reduced-motion: reduce) { #scrim, #mapwrap, #stage::before, #toast, #wish { transition: none; } }
 
 /* lock */
+body.locked { background: #030807; }
 body.locked > :not(#lock) { display: none; }
-#lock { position: fixed; inset: 0; z-index: 3000; overflow: auto; display: grid; place-items: center; padding: 24px;
-  background: radial-gradient(ellipse 70% 60% at 50% 42%, #15203f, #090d1a 70%); transition: opacity .9s; }
+#lock { --ok: #3dffa2; --edge: #1c5b44; position: fixed; inset: 0; z-index: 3000; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 16px;
+  background: #030807; color: #d9f7e8; font-family: Charter, "Bitstream Charter", Cambria, "Times New Roman", serif; font-variant-numeric: lining-nums; transition: opacity .9s; }
+#lock.no { --ok: #ff4d5e; --edge: #6b2029; }
 #lock.open { opacity: 0; pointer-events: none; }
-#lock form { width: min(100%, 520px); text-align: center; transition: opacity .5s; }
-#lock.wait form { opacity: 0; }
-#lock p { margin: 0 0 12px; font: 400 22px/1.4 system-ui, sans-serif; text-wrap: balance; }
-#lock p.ask { margin: 26px 0 20px; font: italic 25px/1.4 Georgia, "Iowan Old Style", serif; color: var(--gold); }
-#lock .row { display: flex; border-bottom: 1px solid #3a4a7c; transition: border-color .3s; }
-#lock .row:focus-within { border-color: var(--gold); }
-#lock input { flex: 1; min-width: 0; padding: 10px 0 10px 44px; border: 0; outline: 0; background: none; color: var(--text); font: 20px system-ui; text-align: center; }
-#lock input::placeholder { color: var(--faint); }
-#lock button { width: 44px; border: 0; background: none; color: var(--gold); font: 22px system-ui; cursor: pointer; }
-#lock output { display: block; height: 24px; margin-top: 14px; color: var(--dim); font-size: 14.5px; letter-spacing: .6px; }
-#lock.no .row { border-color: var(--solo); animation: no .38s; }
-#lock.no output { color: var(--solo); }
+#lock canvas { position: fixed; inset: 0; width: 100%; height: 100%; transition: opacity .6s; }
+#lock::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, #0000 0 2px, #0003 2px 4px), radial-gradient(ellipse at center, #0000 45%, #000b); }
+#lock form { position: relative; z-index: 1; width: min(100%, 600px); padding: 0 26px 18px; background: #04100df2; border: 1px solid var(--edge);
+  box-shadow: 0 0 60px #000, 0 0 44px color-mix(in srgb, var(--ok) 13%, transparent); transition: opacity .5s, border-color .3s, box-shadow .3s; }
+#lock form::before, #lock form::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--ok); }
+#lock form::before { left: -2px; top: -2px; border-right: 0; border-bottom: 0; }
+#lock form::after { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
+#lock.wait form, #lock.wait canvas { opacity: 0; }
+#lock .bar { display: flex; align-items: center; gap: 9px; margin: 0 -26px 30px; padding: 9px 16px; border-bottom: 1px solid var(--edge); color: var(--ok); font-size: 13px; letter-spacing: 2px; }
+#lock .bar svg { width: 17px; height: 17px; overflow: visible; }
+#lock .bar .sh { transition: transform .35s; transform-origin: 17px 11px; }
+#lock.ok .bar .sh { transform: translateY(-2px) rotate(28deg); }
+#lock .bar i { margin-left: auto; font-style: normal; opacity: .6; }
+#lock p { margin: 0 0 10px; text-align: center; white-space: nowrap; font-size: clamp(12px, 4vw, 24px); line-height: 1.4; }
+#lock p.ask { margin: 24px 0 18px; font-size: 27px; color: var(--ok); text-shadow: 0 0 16px color-mix(in srgb, var(--ok) 55%, transparent); }
+#lock .row { display: flex; align-items: center; border: 1px solid var(--edge); background: #020907; transition: border-color .3s; }
+#lock .row:focus-within { border-color: var(--ok); }
+#lock .row span { width: 44px; text-align: center; color: var(--ok); font-size: 20px; }
+#lock input { flex: 1; width: 0; min-width: 0; padding: 11px 0; border: 0; outline: 0; background: none; color: inherit; caret-color: var(--ok); font-family: inherit; font-size: 21px; text-align: center; }
+#lock input::placeholder { color: #4b7a67; }
+#lock button { width: 44px; align-self: stretch; border: 0; background: none; color: var(--ok); font: 21px system-ui; cursor: pointer; }
+#lock output { display: block; height: 22px; margin-top: 14px; text-align: center; color: var(--ok); font-size: 15px; letter-spacing: 2px; }
+#lock.no .row { animation: no .38s; }
 @keyframes no { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-@media (max-width: 480px) { #lock p { font-size: 20px; } }
-@media (prefers-reduced-motion: reduce) { #lock, #lock form { transition: none; } #lock.no .row { animation: none; } }
+@media (max-width: 480px) { #lock { padding: 10px; } #lock form { padding: 0 12px 14px; } #lock .bar { margin: 0 -12px 26px; } }
+@media (prefers-reduced-motion: reduce) { #lock, #lock form, #lock canvas, #lock .bar .sh { transition: none; } #lock.no .row { animation: none; } }
 </style>
 </head>
 <body class="locked">
 <div id="lock" class="wait">
+  <canvas aria-hidden="true"></canvas>
   <form autocomplete="off">
-    <p>Hold South of DVV R-190, 66 DME.</p>
-    <p>Left turns.</p>
+    <div class="bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path class="sh" d="M7 11V7.5a5 5 0 0 1 10 0V11"/><rect x="4" y="11" width="16" height="10" fill="currentColor"/></svg><b>LOCKED</b><i>AES-256</i></div>
+    <p>Hold South of DVV R-190, 66 DME. Left turns.</p>
     <p>DTK: 010°.</p>
     <p class="ask">Entry?</p>
-    <div class="row"><input id="ans" type="text" aria-label="answer" placeholder="answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button aria-label="submit">→</button></div>
+    <div class="row"><span aria-hidden="true">&gt;</span><input id="ans" type="text" aria-label="answer" placeholder="answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button aria-label="submit">→</button></div>
     <output aria-live="polite"></output>
   </form>
 </div>
@@ -309,7 +323,7 @@ body.locked > :not(#lock) { display: none; }
     <div id="logbox"><table><thead><tr><th>Date</th><th>Aircraft</th><th>Route</th><th style="text-align:right">Hours</th><th>Remarks</th></tr></thead><tbody id="logbody"></tbody></table></div>
   </section>
 
-  <footer><span>built Dec 23, 2026</span><span>17 iterations</span></footer>
+  <footer><span>built Dec 23, 2026</span><span>18 iterations</span></footer>
 </div>
 <div id="caltip"></div>
 <div id="scrim"></div>
@@ -1630,37 +1644,64 @@ async function unlock(answer) {   // the log, or null for a wrong answer
   return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 
+// Backdrop: the bytes of the encrypted log itself, in hex; a few cells change each tick.
+function cipher(box) {
+  const cv = box.querySelector('canvas'), c = cv.getContext('2d'), CW = 27, CH = 21;
+  let bytes = crypto.getRandomValues(new Uint8Array(4096)), at = 0, cols = 0, rows = 0;
+  const cell = i => {
+    const x = i % cols * CW, y = Math.floor(i / cols) * CH, hot = Math.random();
+    const rgb = box.classList.contains('no') ? '255,77,94' : '61,255,162';
+    c.clearRect(x, y, CW, CH);
+    c.fillStyle = `rgba(${rgb},${hot > 0.97 ? 0.75 : 0.1 + hot * 0.16})`;
+    c.fillText(bytes[at++ % bytes.length].toString(16).padStart(2, '0'), x + 5, y + 15);
+  };
+  const all = () => { for (let i = 0; i < cols * rows; i++) cell(i); };
+  const size = () => {
+    const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+    cv.width = w * d; cv.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); c.font = '13px ui-monospace, Consolas, Menlo, monospace';
+    cols = Math.ceil(w / CW); rows = Math.ceil(h / CH); all();
+  };
+  size(); addEventListener('resize', size);
+  const t = calm.matches ? 0 : setInterval(() => { for (let k = cols * rows * 0.025; k > 0; k--) cell(Math.floor(Math.random() * cols * rows)); }, 80);
+  getBin().then(b => { bytes = new Uint8Array(b, 4096); all(); }).catch(() => {});
+  return { all, stop() { clearInterval(t); removeEventListener('resize', size); } };
+}
+
 (async () => {
   const box = $('#lock'), inp = $('#ans'), out = box.querySelector('output');
-  let busy = false;
+  let busy = false, bg = null;
   const attempt = async a => {
     const j = await unlock(a);
     if (!j) return false;
     try { localStorage.setItem('hunter-key', a); } catch (e) { /* private mode */ }
+    if (bg) {   // solved just now, not remembered
+      box.classList.add('ok'); box.querySelector('.bar b').textContent = 'UNLOCKED'; out.textContent = 'access granted';
+      await new Promise(r => setTimeout(r, 900));
+    }
     inp.blur();
     document.body.classList.remove('locked');
     try { boot(j); } catch (err) { document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88">${err}</pre>`); console.error(err); }
-    setTimeout(() => { box.classList.add('open'); setTimeout(() => box.remove(), 1000); }, 60);
+    setTimeout(() => { box.classList.add('open'); setTimeout(() => { if (bg) bg.stop(); box.remove(); }, 1000); }, 60);
     return true;
   };
   box.querySelector('form').onsubmit = async e => {
     e.preventDefault();
     const a = norm(inp.value);
     if (busy || !a) return;
-    busy = true; box.classList.remove('no'); out.textContent = 'stand by';
+    busy = true; box.classList.remove('no'); out.textContent = 'verifying';
     try {
-      if (await attempt(a)) { out.textContent = 'cleared'; return; }
-      out.textContent = 'unable'; box.classList.add('no'); inp.select();
+      if (await attempt(a)) return;
+      out.textContent = 'access denied'; box.classList.add('no'); bg.all(); inp.select();
     } catch (err) { out.textContent = 'no connection'; console.error(err); }
     busy = false;
   };
-  inp.oninput = () => { if (!busy) { out.textContent = ''; box.classList.remove('no'); } };
+  inp.oninput = () => { if (!busy) { out.textContent = ''; if (box.classList.contains('no')) { box.classList.remove('no'); bg.all(); } } };
   let kept = null;
   try { kept = localStorage.getItem('hunter-key'); } catch (e) { /* private mode */ }
   try { if (kept && await attempt(kept)) return; } catch (err) { console.error(err); }
+  bg = cipher(box);   // also starts the download while he thinks
   box.classList.remove('wait');
   if (matchMedia('(pointer: fine)').matches) inp.focus();
-  getBin().catch(() => {});   // on its way while he thinks
 })();
 </script>
 </body>
