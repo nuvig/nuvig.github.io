@@ -309,7 +309,7 @@ body.locked > :not(#lock) { display: none; }
     <div id="logbox"><table><thead><tr><th>Date</th><th>Aircraft</th><th>Route</th><th style="text-align:right">Hours</th><th>Remarks</th></tr></thead><tbody id="logbody"></tbody></table></div>
   </section>
 
-  <footer><span>built Dec 23, 2026</span><span>16 iterations</span></footer>
+  <footer><span>built Dec 23, 2026</span><span>17 iterations</span></footer>
 </div>
 <div id="caltip"></div>
 <div id="scrim"></div>
@@ -1615,7 +1615,7 @@ function boot(j) {
 const norm = s => s.normalize('NFKD').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => !/^(a|an|the|its|it|is|im|i|am|you|youre|are|in|this|that)$/.test(w)).join('');
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 let bin = null;
-const getBin = () => bin || (bin = fetch('data/hunter/hunter.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).catch(e => { bin = null; throw e; }));
+const getBin = () => bin || (bin = fetch('data/hunter/hunter.bin', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).catch(e => { bin = null; throw e; }));
 
 async function unlock(answer) {   // the log, or null for a wrong answer
   const buf = await getBin(), n = new DataView(buf).getUint32(0, true), S = crypto.subtle;
