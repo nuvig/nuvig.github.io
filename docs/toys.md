@@ -108,6 +108,14 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   rewrite (™ → !!!, numbers → $N,000,000, keyword emoji). Originals are kept per text node and
   restored on toggle-off; a MutationObserver re-applies it to text the page writes later. Self-contained;
   **unlinked and `noindex`**.
+  **Party overlay (2026-12-23, commercial multi checkride at ERAU):** `<dialog id="party">`, opens on every
+  load, closes on the X or Esc, comes back from the top-left 🎉 button (`#partybtn`). Its CSS is scoped under
+  `#party`, its script is the second `<script>`, and MrBeast mode skips it. Two canvases (`.bg` sky + airplane,
+  `.fg` particles) on one rAF loop that stops while closed. The twin is seen from behind so left/right match the
+  levers: throttle, prop and mixture per engine plus rudder drive thrust, airspeed, slip ball and bank (`fly()`);
+  engine out = feather the right prop, Vmc demo rolls below `VMC`. `FAD` = sliders, `BT` = buttons, `CH` =
+  charms (all ten → finale), her name = eight notes and plays a tune (`TUNE`). All sound is WebAudio, silent until
+  the first touch, mute next to the X. Under 1100 px the panel is tabbed. Honors `prefers-reduced-motion`.
 - `hunter.html` — logbook map for Hunter, a friend (Christmas 2026). Self-contained, `noindex, nofollow`,
   unlinked, not in the sitemap. Vendored Leaflet + `site-config.js` (CARTO key) + `data/hunter/hunter.bin`.
   **Riddle lock (2026-12-23):** the log is encrypted (AES-GCM; the data key is wrapped once per accepted
