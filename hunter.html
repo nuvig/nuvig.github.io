@@ -214,9 +214,41 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
   #tl { height: 122px; }
 }
 @media (prefers-reduced-motion: reduce) { #scrim, #mapwrap, #stage::before, #toast, #wish { transition: none; } }
+
+/* lock */
+body.locked > :not(#lock) { display: none; }
+#lock { position: fixed; inset: 0; z-index: 3000; overflow: auto; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse 70% 60% at 50% 42%, #15203f, #090d1a 70%); transition: opacity .9s; }
+#lock.open { opacity: 0; pointer-events: none; }
+#lock form { width: min(100%, 520px); text-align: center; transition: opacity .5s; }
+#lock.wait form { opacity: 0; }
+#lock p { margin: 0 0 12px; font: 400 23px/1.4 Georgia, "Iowan Old Style", serif; text-wrap: balance; }
+#lock p.ask { margin: 26px 0 20px; font-style: italic; color: var(--gold); }
+#lock .row { display: flex; border-bottom: 1px solid #3a4a7c; transition: border-color .3s; }
+#lock .row:focus-within { border-color: var(--gold); }
+#lock input { flex: 1; min-width: 0; padding: 10px 0 10px 44px; border: 0; outline: 0; background: none; color: var(--text); font: 20px system-ui; text-align: center; }
+#lock input::placeholder { color: var(--faint); }
+#lock button { width: 44px; border: 0; background: none; color: var(--gold); font: 22px system-ui; cursor: pointer; }
+#lock output { display: block; height: 24px; margin-top: 14px; color: var(--dim); font-size: 14.5px; letter-spacing: .6px; }
+#lock.no .row { border-color: var(--solo); animation: no .38s; }
+#lock.no output { color: var(--solo); }
+@keyframes no { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@media (max-width: 480px) { #lock p { font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { #lock, #lock form { transition: none; } #lock.no .row { animation: none; } }
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="lock" class="wait">
+  <form autocomplete="off">
+    <p>A racetrack with no finish line.</p>
+    <p>Right turns, unless you're told left.</p>
+    <p>A minute inbound, ninety seconds up high.</p>
+    <p>Three ways in. The way out comes with a time.</p>
+    <p class="ask">What am I?</p>
+    <div class="row"><input id="ans" type="text" aria-label="answer" placeholder="answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button aria-label="submit">→</button></div>
+    <output aria-live="polite"></output>
+  </form>
+</div>
 <div class="wrap">
   <header>
     <div>
@@ -278,7 +310,7 @@ footer { color: var(--faint); font-size: 12.5px; padding: 30px 0 40px; display: 
     <div id="logbox"><table><thead><tr><th>Date</th><th>Aircraft</th><th>Route</th><th style="text-align:right">Hours</th><th>Remarks</th></tr></thead><tbody id="logbody"></tbody></table></div>
   </section>
 
-  <footer><span>built Dec 22, 2026</span><span>14 iterations</span></footer>
+  <footer><span>built Dec 23, 2026</span><span>15 iterations</span></footer>
 </div>
 <div id="caltip"></div>
 <div id="scrim"></div>
@@ -1551,7 +1583,7 @@ function initMap() {
 }
 
 // ---------------------------------------------------------------- boot
-fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
+function boot(j) {
   D = j; prep();
   const s = D.stats;
   $('#sub').textContent = `${dlabel(s.first)} → ${dlabel(s.last)} · ${fmt1(s.total)} h · ${fmt0(s.flights)} flights`;
@@ -1576,7 +1608,61 @@ fetch('data/hunter/hunter.json').then(r => r.json()).then(j => {
     if (e.key === ' ' && (e.target === document.body || e.target.id === 'tlbox')) { toggle(); e.preventDefault(); }
   });
   window.addEventListener('resize', () => drawTimeline());
-}).catch(err => { document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88">${err}</pre>`); console.error(err); });
+}
+
+// ---------------------------------------------------------------- lock
+// hunter.bin = [u32 header length][header JSON][AES-GCM of the gzipped log]. The data key is wrapped once per
+// accepted answer, so the answer is the key and appears nowhere here.
+const norm = s => s.normalize('NFKD').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => !/^(a|an|the|its|it|is|im|i|am|you|youre|are|in|this|that)$/.test(w)).join('');
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let bin = null;
+const getBin = () => bin || (bin = fetch('data/hunter/hunter.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).catch(e => { bin = null; throw e; }));
+
+async function unlock(answer) {   // the log, or null for a wrong answer
+  const buf = await getBin(), n = new DataView(buf).getUint32(0, true), S = crypto.subtle;
+  const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+  const base = await S.importKey('raw', new TextEncoder().encode(answer), 'PBKDF2', false, ['deriveKey']);
+  const kek = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(h.salt), iterations: h.iter }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let raw = null;
+  for (const w of h.wraps) { try { raw = await S.decrypt({ name: 'AES-GCM', iv: unb64(w.iv) }, kek, unb64(w.k)); break; } catch (e) { /* not this one */ } }
+  if (!raw) return null;
+  const key = await S.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const gz = await S.decrypt({ name: 'AES-GCM', iv: unb64(h.iv) }, key, new Uint8Array(buf, 4 + n));
+  return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+}
+
+(async () => {
+  const box = $('#lock'), inp = $('#ans'), out = box.querySelector('output');
+  let busy = false;
+  const attempt = async a => {
+    const j = await unlock(a);
+    if (!j) return false;
+    try { localStorage.setItem('hunter-key', a); } catch (e) { /* private mode */ }
+    inp.blur();
+    document.body.classList.remove('locked');
+    try { boot(j); } catch (err) { document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88">${err}</pre>`); console.error(err); }
+    setTimeout(() => { box.classList.add('open'); setTimeout(() => box.remove(), 1000); }, 60);
+    return true;
+  };
+  box.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const a = norm(inp.value);
+    if (busy || !a) return;
+    busy = true; box.classList.remove('no'); out.textContent = 'stand by';
+    try {
+      if (await attempt(a)) { out.textContent = 'cleared'; return; }
+      out.textContent = 'unable'; box.classList.add('no'); inp.select();
+    } catch (err) { out.textContent = 'no connection'; console.error(err); }
+    busy = false;
+  };
+  inp.oninput = () => { if (!busy) { out.textContent = ''; box.classList.remove('no'); } };
+  let kept = null;
+  try { kept = localStorage.getItem('hunter-key'); } catch (e) { /* private mode */ }
+  try { if (kept && await attempt(kept)) return; } catch (err) { console.error(err); }
+  box.classList.remove('wait');
+  if (matchMedia('(pointer: fine)').matches) inp.focus();
+  getBin().catch(() => {});   // on its way while he thinks
+})();
 </script>
 </body>
 </html>

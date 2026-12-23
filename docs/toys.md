@@ -109,11 +109,16 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   restored on toggle-off; a MutationObserver re-applies it to text the page writes later. Self-contained;
   **unlinked and `noindex`**.
 - `hunter.html` — logbook map for Hunter, a friend (Christmas 2026). Self-contained, `noindex, nofollow`,
-  unlinked, not in the sitemap. Vendored Leaflet + `site-config.js` (CARTO key) + `data/hunter/hunter.json`.
+  unlinked, not in the sitemap. Vendored Leaflet + `site-config.js` (CARTO key) + `data/hunter/hunter.bin`.
+  **Riddle lock (2026-12-23):** the log is encrypted (AES-GCM; the data key is wrapped once per accepted
+  answer via PBKDF2, 600k rounds), so nothing loads until the riddle is solved. Answers live only in the
+  off-repo `lock.js`; **never write the answer, or the plain JSON, in this repo**. `norm()` in the page is
+  also what `lock.js` uses: rerun it after changing `norm()`. A solved answer stays in localStorage
+  `hunter-key`. Wrong → "unable".
   Glow map of every flight colored by role (dual given / dual received / solo / PIC / checkride; checkrides = `ck`, red, drawn above the glow, bright only while being flown: `RIDE`), a replay through the log, a
   cumulative-hours timeline with rating bands, a per-flight card
   (altitude-colored track, profile, "fly it", ←/→ steps), then totals, milestones, a calendar
-  heatmap, aircraft/airport bars that filter the map, and a searchable log. **The JSON is built
+  heatmap, aircraft/airport bars that filter the map, and a searchable log. **The data is built
   off-repo** by a stdlib script from his ForeFlight CSV export: the CSV and the script hold full
   names, emails and phone numbers, so neither is committed; remarks reach the page with names cut
   to initials and contact info stripped. Tracks: his ForeFlight track logs (2024-09-10 on; bulk-exported
