@@ -137,7 +137,7 @@
       margin-top: 10px; font-size: 11px; color: #555;
     }
     .legend-gradient {
-      flex: 1; max-width: 140px; height: 10px; border-radius: 3px;
+      flex: 1; min-width: 60px; max-width: 140px; height: 10px; border-radius: 3px;
       background: linear-gradient(to right, #1a1a2e, #0077b6, #00b4d8, #90e0ef, #f0c040, #ef4444);
     }
     .legend-hatch {
@@ -206,6 +206,7 @@
 
     /* ---- quick range chips + window stepper ---- */
     .filter-field.qr-field { flex-basis: 100%; }      /* own row, under From / To */
+    .qr-field .qr-row { flex-wrap: wrap; }
     .qr-row { display: flex; gap: 3px; }
     .qr-chip { flex: 0 0 auto; }   /* flex-grow set per chip from its length, see initFilterBar */
     .qr-chip, .qr-step {
@@ -333,7 +334,8 @@
       display: flex; align-items: center; gap: 8px;
       font-size: 11px; color: #666; margin-top: 6px;
     }
-    #alt-legend-bar { flex: 1; max-width: 340px; height: 10px; border-radius: 3px; }
+    .alt-legend span { white-space: nowrap; }
+    #alt-legend-bar { flex: 1 1 0; min-width: 0; max-width: 340px; height: 10px; border-radius: 3px; }
 
     /* ---- study tab ---- */
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
@@ -388,6 +390,9 @@
     }
     .ac-table th { color: #666; font-weight: 500; font-size: 11px; }
     .ac-table tr:hover td { background: #222; }
+    #lee-table th { cursor: default; }
+    #lee-table tbody tr { cursor: pointer; }
+    #lee-table tr.sel td { background: #1d3a5f; }
     .mil-tag {
       background: #3d2a10; color: #f0c040; border-radius: 3px;
       padding: 0 5px; font-size: 10px; margin-left: 4px;
@@ -1285,9 +1290,9 @@
   <script src="js/site-config.js"></script>
   <script src="js/vendor/leaflet.js"></script>
   <script src="js/vendor/leaflet-heat.js"></script>
-  <script src="js/kanp-static.js?v=2"></script>
-  <script src="js/kanp.js?v=10"></script>
-  <script src="js/kanp-history.js?v=7"></script>
+  <script src="js/kanp-static.js?v=3"></script>
+  <script src="js/kanp.js?v=11"></script>
+  <script src="js/kanp-history.js?v=8"></script>
   <script src="js/kanp-study.js?v=2"></script>
   <script src="js/kanp-rush.js?v=3"></script>
   <script src="js/kanp-notables.js?v=2"></script>

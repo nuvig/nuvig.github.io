@@ -8,6 +8,8 @@ const KANPHistory = (() => {
   let fullData = null;          // last fetched dataset; instant filters redraw from this
   let lastShown = null;         // most recent filtered set, for the deferred Lee list
   let leeTimer = null;          // defers the heavy ops analysis off the redraw path
+  let loadSeq = 0;              // newest load() wins, whatever order they finish in
+  let sel = null;               // picked aircraft: { hex, popup }, see selectTrack
   const GAP_SECONDS = 300;      // start a new segment after this gap
   const ALT_BUCKET_FT = 500;    // color resolution along a track
   const ALT_MAX = 40000;        // top of the altitude band scale
@@ -34,6 +36,7 @@ const KANPHistory = (() => {
   function init() {
     KANP.initFilterBar('hist-filters', load);   // a chip or ‹ › reloads
     document.getElementById('hist-load').addEventListener('click', load);
+    initFetchFilters();
     initAltPanel();
     initInstantControls();
     drawAltLegend();
@@ -161,6 +164,20 @@ const KANPHistory = (() => {
     layout();
   }
 
+  // Hours, days, ground and callsign change what is fetched, so they reload —
+  // same as a range chip. (`change` = Enter or leaving the field.) From / To
+  // wait for the button: a datetime field fires on every part you edit.
+  function initFetchFilters() {
+    const bar = document.getElementById('hist-filters');
+    ['hours', 'callsign', 'ground'].forEach(f =>
+      bar.querySelector(`[data-f=${f}]`).addEventListener('change', load));
+    let t = null;                       // several day buttons = one reload
+    bar.querySelectorAll('.dow-btn').forEach(b => b.addEventListener('click', () => {
+      clearTimeout(t);
+      t = setTimeout(load, 500);
+    }));
+  }
+
   // Helicopters / GA / military tri-states and the KANP-only toggle — all
   // filter client-side, so a click redraws instantly. KANP-only reveals the
   // ops sub-mode dropdown.
@@ -286,20 +303,26 @@ const KANPHistory = (() => {
   // network round-trip. Ground traffic stays a fetch param (see readFilters).
   async function load() {
     if (!map) initMap();
-    const btn = document.getElementById('hist-load');
     const out = document.getElementById('hist-result');
-    btn.disabled = true;
+    const seq = ++loadSeq;
+    out.classList.add('loading');
     out.textContent = 'Loading tracks…';
 
     try {
       const params = KANP.readFilters('hist-filters');
-      fullData = await KANP.getTracks(params);
-      coarsen(fullData);
+      const data = await KANP.getTracks(params, (done, total) => {
+        if (seq === loadSeq && total > 1) out.textContent = `Loading tracks… ${done} / ${total} days`;
+      });
+      if (seq !== loadSeq) return;       // a later pick is already on its way
+      coarsen(data);
+      fullData = data;
+      clearSelection();
+      out.classList.remove('loading');
       render();
     } catch (e) {
+      if (seq !== loadSeq) return;
+      out.classList.remove('loading');
       out.innerHTML = `<span class="err">${e.message}</span>`;
-    } finally {
-      btn.disabled = false;
     }
   }
 
@@ -360,6 +383,7 @@ const KANPHistory = (() => {
 
     const coarsened = !!fullData.coarsened;
 
+    if (sel && !tracks.some(t => t.hex === sel.hex)) clearSelection();   // filtered out
     draw(shown);
     lastShown = shown;
     scheduleLee();               // heavy ops analysis + table, off the redraw path
@@ -373,7 +397,12 @@ const KANPHistory = (() => {
     if (coarsened) {
       msg += ` <span class="warn" title="Range over ${DRAW_LIMIT.toLocaleString()} points: tracks simplified at load, outside the ${KANP.NEAR_NM} nm ring only">· coarsened</span>`;
     }
-    out.innerHTML = msg;
+    if (fullData.days_failed) {
+      const n = fullData.days_failed;
+      msg += ` <span class="warn">· ${n} day${n > 1 ? 's' : ''} failed to load</span>`;
+    }
+    // a filter moved mid-load redraws the old set but leaves the progress line
+    if (!out.classList.contains('loading')) out.innerHTML = msg;
   }
 
   // Coarsen ONCE, at load, when the fetched set is over DRAW_LIMIT. This used
@@ -403,7 +432,9 @@ const KANPHistory = (() => {
     shown.tracks.forEach(t => {
       byAc.set(t.hex, {
         hex: t.hex, reg: t.reg, type: t.type, military: t.military,
-        callsigns: t.flight || '', arr: 0, dep: 0, tng: 0, unk: 0, opsN: 0,
+        callsigns: t.flights && t.flights.length
+          ? [...new Set(t.flights.map(f => f[1]))].join(', ') : t.flight || '',
+        arr: 0, dep: 0, tng: 0, unk: 0, opsN: 0,
         last: t.points.length ? t.points[t.points.length - 1][0] : 0,
       });
     });
@@ -429,7 +460,13 @@ const KANPHistory = (() => {
     tbody.innerHTML = '';
     leeAc.slice(0, 300).forEach(e => {
       const tr = document.createElement('tr');
-      const reg = `<a href="https://globe.adsbexchange.com/?icao=${encodeURIComponent(e.hex)}"` +
+      tr.dataset.hex = e.hex;
+      tr.tabIndex = 0;
+      tr.classList.toggle('sel', !!sel && sel.hex === e.hex);
+      const pick = ev => { if (!ev.target.closest('a')) selectFromList(e.hex); };
+      tr.addEventListener('click', pick);
+      tr.addEventListener('keydown', ev => { if (ev.key === 'Enter') pick(ev); });
+      const reg = `<a href="${traceUrl(e.hex, e.last)}"` +
         ` target="_blank" rel="noopener">${e.reg || e.hex}</a>` +
         (e.military ? '<span class="mil-tag">MIL</span>' : '');
       tr.innerHTML = [
@@ -596,6 +633,49 @@ const KANPHistory = (() => {
     return { ...t, points, breaks };
   }
 
+  // ---- picking one aircraft: its trail goes bold, everything else dims ----
+  // Picked by clicking a trail or a row of the Lee list. The popup and the
+  // highlight live and die together, so closing the popup (×, or a click on
+  // empty map) is the way out and there is no second control for it.
+  function selectTrack(t, latlng, p) {
+    const popup = L.popup().setLatLng(latlng).setContent(popupHtml(t, p));
+    popup.on('remove', () => {
+      if (!sel || sel.popup !== popup) return;   // replaced by another pick
+      sel = null;
+      showSelection();
+    });
+    sel = { hex: t.hex, popup };
+    popup.openOn(map);
+    showSelection();
+  }
+
+  function clearSelection() {
+    if (sel) sel.popup.remove();
+  }
+
+  function showSelection() {
+    const hex = sel ? sel.hex : null;
+    trackCanvas.setSelected(hex);
+    document.querySelectorAll('#lee-table tbody tr').forEach(tr =>
+      tr.classList.toggle('sel', tr.dataset.hex === hex));
+  }
+
+  function selectFromList(hex) {
+    const t = lastShown && lastShown.tracks.find(x => x.hex === hex);
+    if (!t) return;
+    const p = t.points[t.points.length - 1];
+    map.fitBounds(L.latLngBounds(t.points.map(q => [q[1], q[2]])),
+      { padding: [40, 40], maxZoom: 14, animate: false });
+    selectTrack(t, [p[1], p[2]], p);
+    document.querySelector('.hist-map-row').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ADS-B Exchange's page for the aircraft on that (UTC) day
+  function traceUrl(hex, ts) {
+    const day = new Date(ts * 1000).toISOString().slice(0, 10);
+    return `https://globe.adsbexchange.com/?icao=${encodeURIComponent(hex)}&showTrace=${day}`;
+  }
+
   function draw(data) {
     trackCanvas.setData(data.tracks, heatStyle(data.returned_points || 0));
   }
@@ -622,6 +702,7 @@ const KANPHistory = (() => {
       this._runs = [];
       this._style = { weight: 1.2, opacity: 0.45 };
       this._hit = [];
+      this._sel = null;            // hex of the picked aircraft
       // user-set multiplier from the layers-control opacity slider; the
       // density-scaled heatStyle opacity stays the baseline it multiplies.
       this.options = { opacity: 1 };
@@ -631,6 +712,12 @@ const KANPHistory = (() => {
       this.options.opacity = v;
       if (this._map) this._redraw();
       return this;
+    },
+
+    setSelected(hex) {
+      if (hex === this._sel) return;
+      this._sel = hex;
+      if (this._map) this._redraw();
     },
 
     setData(tracks, style) {
@@ -699,6 +786,7 @@ const KANPHistory = (() => {
     },
 
     onRemove(map) {
+      cancelAnimationFrame(this._raf); this._raf = 0;
       L.DomUtil.remove(this._canvas);
       map.off('viewreset zoomend moveend resize', this._reset, this);
       map.off('zoomanim', this._animateZoom, this);
@@ -728,14 +816,26 @@ const KANPHistory = (() => {
       this._redraw();
     },
 
+    // One paint per frame however many callers: a single zoom fires viewreset,
+    // zoomend and moveend, and each used to repaint every track in turn.
     _redraw() {
+      if (this._raf) return;
+      this._raf = requestAnimationFrame(() => {
+        this._raf = 0;
+        if (this._map) this._paint();
+      });
+    },
+
+    _paint() {
       const map = this._map;
       const size = map.getSize();
       const ctx = this._canvas.getContext('2d');
       ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
       ctx.clearRect(0, 0, size.x, size.y);
+      const picked = this._sel;
+      const alpha = Math.min(1, this._style.opacity * this.options.opacity);
       ctx.lineWidth = this._style.weight;
-      ctx.globalAlpha = Math.min(1, this._style.opacity * this.options.opacity);
+      ctx.globalAlpha = picked ? alpha * 0.5 : alpha;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
@@ -752,7 +852,18 @@ const KANPHistory = (() => {
       const ox = org.x - pane.x, oy = org.y - pane.y;
       this._hit = [];
       let color = null;
-      for (const r of this._runs) {
+      // the picked aircraft's runs go last, over the dimmed rest
+      const runs = picked
+        ? this._runs.filter(r => r.t.hex !== picked)
+          .concat(this._runs.filter(r => r.t.hex === picked))
+        : this._runs;
+      let bold = false;
+      for (const r of runs) {
+        if (picked && !bold && r.t.hex === picked) {
+          bold = true;
+          ctx.lineWidth = 2.6;
+          ctx.globalAlpha = this.options.opacity;
+        }
         const [a, b, c, d] = r.bbox;                 // cull off-screen runs
         if (c < s || a > n || d < w || b > e) continue;
         if (r.color !== color) { ctx.strokeStyle = color = r.color; }
@@ -776,38 +887,48 @@ const KANPHistory = (() => {
       }
     },
 
-    // click → nearest drawn run within tolerance → same popup as before
+    // click → nearest drawn segment within tolerance → pick that aircraft,
+    // reading its altitude / speed / time at the spot clicked
     _onClick(e) {
       const { x, y } = e.containerPoint;
       const TOL2 = 8 * 8;
-      let best = null, bestD = TOL2;
+      let best = null, bestI = 0, bestD = TOL2;
       for (const h of this._hit) {
         const { xs, ys } = h;
         for (let i = 1; i < xs.length; i++) {
           const d = distSq(x, y, xs[i - 1], ys[i - 1], xs[i], ys[i]);
-          if (d < bestD) { bestD = d; best = h.run; }
+          if (d < bestD) { bestD = d; best = h; bestI = i; }
         }
       }
       if (!best) return;
-      const t = best.t;
-      const label =
-        `<strong>${t.flight || t.reg || t.hex}</strong>` +
-        (t.reg ? ` · ${t.reg}` : '') +
-        (t.type ? ` · ${t.type}` : '') +
-        (t.military ? ' · MIL' : '') +
-        (t.descr ? `<br>${t.descr}` : '');
-      L.popup().setLatLng(e.latlng)
-        .setContent(popupHtml(label, best.pts, t))
-        .openOn(this._map);
+      const { xs, ys, run } = best, i = bestI;
+      const k = along(x, y, xs[i - 1], ys[i - 1], xs[i], ys[i]);
+      selectTrack(run.t, e.latlng, fixBetween(run.pts[i - 1], run.pts[i], k));
     },
   });
+
+  // how far along segment (x1,y1)-(x2,y2) the nearest spot to (px,py) is, 0–1
+  function along(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const seg2 = dx * dx + dy * dy;
+    const t = seg2 === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / seg2;
+    return t < 0 ? 0 : t > 1 ? 1 : t;
+  }
+
+  // The state between two fixes. Tracks arrive shape-simplified, so a straight
+  // level leg can be two fixes minutes apart: read the clicked spot, not an end.
+  function fixBetween(a, b, k) {
+    const near = k < 0.5 ? a : b;
+    const mix = i => (a[i] == null || b[i] == null ? near[i] : a[i] + (b[i] - a[i]) * k);
+    const alt = mix(3);
+    return [Math.round(mix(0)), mix(1), mix(2),
+      alt == null ? null : Math.round(alt / 25) * 25, mix(4), near[5]];
+  }
 
   // squared distance from point (px,py) to segment (x1,y1)-(x2,y2)
   function distSq(px, py, x1, y1, x2, y2) {
     const dx = x2 - x1, dy = y2 - y1;
-    const seg2 = dx * dx + dy * dy;
-    let t = seg2 === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / seg2;
-    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const t = along(px, py, x1, y1, x2, y2);
     const ex = px - (x1 + t * dx), ey = py - (y1 + t * dy);
     return ex * ex + ey * ey;
   }
@@ -822,12 +943,19 @@ const KANPHistory = (() => {
     return { weight: 1.2, opacity };
   }
 
-  function popupHtml(label, run, t) {
-    const p = run[Math.floor(run.length / 2)];
+  function popupHtml(t, p) {
+    const cs = KANP.flightAt(t, p[0]);
+    const label =
+      `<strong>${cs || t.reg || t.hex}</strong>` +
+      (t.reg && t.reg !== cs ? ` · ${t.reg}` : '') +
+      (t.type ? ` · ${t.type}` : '') +
+      (t.military ? ' · MIL' : '') +
+      (t.descr ? `<br>${t.descr}` : '');
     const alt = p[5] ? 'ground' : p[3] != null ? `${p[3].toLocaleString()} ft` : 'alt unknown';
     const gs = p[4] != null ? ` · ${Math.round(p[4])} kts` : '';
     const when = new Date(p[0] * 1000).toLocaleString();
-    return `${label}<br>${alt}${gs}<br><span style="color:#888">${when}</span>`;
+    return `${label}<br>${alt}${gs}<br><span style="color:#888">${when}</span>` +
+      `<br><a href="${traceUrl(t.hex, p[0])}" target="_blank" rel="noopener">trace → ADS-B Exchange</a>`;
   }
 
   function drawAltLegend() {

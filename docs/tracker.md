@@ -60,13 +60,24 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   at eps 0 even when coarsening: the ops detector and the clip modes read those fixes, and 0.01 nm
   there turned 5 pattern aircraft into 10 on the test day. `KANP.simplifyTrack(pts, eps, near)`
   mirrors `pi/trackutil.py` (tolerance `near.eps` inside the ring, run broken at each crossing).
+  `_redraw()` only schedules `_paint()` — one per frame (2026-12-26), since each zoom fires three events.
   Coarsening barely shrinks the count anyway (361k → 330k on a day: the Pi already simplified at
   0.03 nm and the colour-bucket rule keeps every 500 ft crossing), so the screen cost lives in
   `TrackCanvas`: `setData()` projects every run **once** to zoom-0 Web Mercator (inline math, no
-  per-point objects) and `_redraw()` scales/offsets plain numbers and **skips sub-pixel segments**
+  per-point objects) and `_paint()` scales/offsets plain numbers and **skips sub-pixel segments**
   (< 0.7 px from the last drawn point, never the run's last) — zoom-adaptive, so the 1 Hz detail
   is all there up close and free at 60 nm. The result line says `· coarsened` (tooltip explains)
   when the load-time pass ran.
+  **Picking an aircraft (2026-12-26):** a click on a trail, or on a row of the Lee list, draws that
+  aircraft bold over the dimmed rest (`selectTrack` → `TrackCanvas.setSelected`). The popup *is* the
+  selection: closing it (×, empty map), filtering the aircraft out or loading a new range clears it.
+  The popup reads altitude / speed / time interpolated at the spot clicked (`fixBetween`), not the
+  middle of the colour run — a simplified level leg is two fixes minutes apart. Trace links (popup and
+  Lee list) carry `showTrace=<UTC day>`.
+  **Loading:** `loadSeq` — the newest pick wins whatever order responses land in (two quick chips used
+  to leave yesterday's tracks under a lit `1 h`). Hours / Days / Ground / Callsign reload on change;
+  From / To wait for Load. Multi-day loads count days in; a day file that fails is reported
+  (`N days failed to load`, from `days_failed`), never silently dropped.
 - `js/kanp-study.js` — stats (hour×day grids, histograms, type/operator breakdowns).
   **Run study drives the whole tab (2026-10-01):** it fetches the stats and **one shared
   near-field track set** (10 nm / 4,500 ft, ground included — `KANPStudy.data()`, keyed on the
@@ -138,7 +149,12 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   both data sources serve Douglas-Peucker-simplified tracks, so CPA numbers come from
   interpolated straight segments (approximate, not evidentiary), only ADS-B-equipped aircraft
   appear, and altitudes are barometric. Keep them.
-- `js/kanp-static.js` — GitHub-snapshot fallback data source (see Data flow).
+- `js/kanp-static.js` — GitHub-snapshot fallback data source (see Data flow). Tracks carry
+  `flights` (`[[ts, callsign], …]`, merged across days, only the callsigns the kept points flew under;
+  read it with `KANP.flightAt(t, ts)`). The callsign filter searches all of them and keeps only the
+  stretches flown under a match; a registration match keeps the whole track. The Pi API's
+  `/api/tracks` has no `flights`, so `flightAt` falls back to the last callsign there. The Live tab's
+  60-day grid loads when that tab is first opened (`ensureAllTimeGrid`), not on every page load.
 - `js/kanp-rush.js` — **Airline Traffic tab** (2026-10-01, fourth tab, `#rush`): when the
   airliners come and go at BWI · DCA · IAD · ADW · MTN, and what that means at Lee. Reads
   **one document, `rush.json` on the `rush-data` branch** (`SITE.tracker.rushBase`;

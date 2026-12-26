@@ -45,33 +45,53 @@ const KANPStatic = (() => {
     return out;
   }
 
-  async function loadDays(start, end) {
+  // onProgress(done, total) fires as each day lands. The returned array carries
+  // `.failed`: days the archive has but the network didn't deliver.
+  async function loadDays(start, end, onProgress) {
     const sum = await summary();
     const avail = new Set(sum.days.map(d => d.date));
     const today = localDateStr(Date.now() / 1000);
     const wanted = datesInRange(start, end).filter(d => avail.has(d));
     if (!wanted.length) throw new Error('No snapshot data for this date range');
 
-    const days = await Promise.all(wanted.map(async date => {
-      const cached = dayCache.get(date);
-      if (cached && date !== today) return cached;
-      try {
-        // Today's file is re-polled by the Live tab every 60 s but only
-        // changes when the exporter republishes — freshJson skips the
-        // ~10 MB re-parse when the body is unchanged.
-        if (date === today) {
-          const j = await freshJson(`${base()}/days/${date}.json`, cached);
-          if (j) dayCache.set(date, j);
-          return j;
-        }
-        const res = await fetch(`${base()}/days/${date}.json`);
-        if (!res.ok) return null;
-        const j = await res.json();
-        dayCache.set(date, j);
+    let done = 0;
+    const days = await Promise.all(wanted.map(date => loadDay(date, today).then(j => {
+      if (onProgress) onProgress(++done, wanted.length);
+      return j;
+    })));
+    const got = days.filter(Boolean);
+    got.failed = days.length - got.length;
+    if (!got.length) throw new Error('Could not load snapshot data');
+    return got;
+  }
+
+  // overlapping loads (two quick range picks, Live + History) share one download
+  const dayInflight = new Map();
+  function loadDay(date, today) {
+    if (!dayInflight.has(date)) {
+      dayInflight.set(date, fetchDay(date, today).finally(() => dayInflight.delete(date)));
+    }
+    return dayInflight.get(date);
+  }
+
+  async function fetchDay(date, today) {
+    const cached = dayCache.get(date);
+    if (cached && date !== today) return cached;
+    try {
+      // Today's file is re-polled by the Live tab every 60 s but only
+      // changes when the exporter republishes — freshJson skips the
+      // ~10 MB re-parse when the body is unchanged.
+      if (date === today) {
+        const j = await freshJson(`${base()}/days/${date}.json`, cached);
+        if (j) dayCache.set(date, j);
         return j;
-      } catch { return null; }
-    }));
-    return days.filter(Boolean);
+      }
+      const res = await fetch(`${base()}/days/${date}.json`);
+      if (!res.ok) return null;
+      const j = await res.json();
+      dayCache.set(date, j);
+      return j;
+    } catch { return null; }
   }
 
   // ------------------------------------------------------------------------
@@ -287,12 +307,20 @@ const KANPStatic = (() => {
     return out;
   }
 
+  // One day's callsigns for a track as [[ts first heard, callsign], …]. The
+  // exporter writes `flights` only when there was more than one that day (and
+  // only since 2026-10-01); otherwise the day has the single `flight`.
+  function dayFlights(t) {
+    if (t.flights && t.flights.length) return t.flights;
+    return t.flight && t.points.length ? [[t.points[0][0], t.flight]] : [];
+  }
+
   // Apply the same filters the Pi API supports; returns merged track map.
-  async function filteredTracks(p) {
+  async function filteredTracks(p, onProgress) {
     const now = Math.floor(Date.now() / 1000);
     const start = p.start != null ? +p.start : now - 86400;
     const end = p.end != null ? +p.end : now;
-    const days = await loadDays(start, end);
+    const days = await loadDays(start, end, onProgress);
 
     const hours = p.hours ? parseIntList(String(p.hours)) : null;
     const dows = p.dow ? parseIntList(String(p.dow)) : null;
@@ -310,12 +338,18 @@ const KANPStatic = (() => {
       for (const t of day.tracks) {
         if (p.military == 1 && !t.military) continue;
         if (p.ga == 1 && !KANP.isGA(t)) continue;
-        if (csPat) {
-          const f = (t.flight || '').toUpperCase();
-          const r = (t.reg || '').toUpperCase();
-          if (!f.includes(csPat) && !r.includes(csPat)) continue;
+        const flights = dayFlights(t);
+        // A reg match keeps the whole track. A callsign match keeps only the
+        // stretches flown under it (the Pi API filters per position too), so
+        // one leg of an airliner's day doesn't bring the other five along.
+        let csHit = null;
+        if (csPat && !(t.reg || '').toUpperCase().includes(csPat)) {
+          csHit = flights.map(f => f[1].toUpperCase().includes(csPat));
+          if (!csHit.includes(true)) continue;
         }
         const kept = [];
+        const used = new Set();        // callsigns the kept points flew under
+        let fi = 0;
         for (const pt of t.points) {
           const [ts, lat, lon, alt, , og] = pt;
           if (ts < start || ts > end) continue;
@@ -333,27 +367,34 @@ const KANPStatic = (() => {
             if (minDist != null && dist < minDist) continue;
             if (maxDist != null && dist > maxDist) continue;
           }
+          while (fi + 1 < flights.length && flights[fi + 1][0] <= ts) fi++;
+          if (csHit && !csHit[fi]) continue;
+          if (flights.length) used.add(fi);
           kept.push(pt);
         }
         if (!kept.length) continue;
         let entry = tracks.get(t.hex);
         if (!entry) {
           entry = { hex: t.hex, flight: t.flight, reg: t.reg, type: t.type,
-                    descr: t.descr, military: t.military, points: [] };
+                    descr: t.descr, military: t.military, flights: [], points: [] };
           tracks.set(t.hex, entry);
         }
-        if (t.flight) entry.flight = t.flight;
+        for (const i of used) {
+          const last = entry.flights[entry.flights.length - 1];
+          if (!last || last[1] !== flights[i][1]) entry.flights.push(flights[i]);
+          entry.flight = flights[i][1];
+        }
         entry.points.push(...kept);
         totalPoints += kept.length;
       }
     }
 
     tracks.forEach(t => t.points.sort((a, b) => a[0] - b[0]));
-    return { tracks, totalPoints, start, end };
+    return { tracks, totalPoints, start, end, daysFailed: days.failed };
   }
 
-  async function getTracks(p) {
-    const { tracks, totalPoints, start, end } = await filteredTracks(p);
+  async function getTracks(p, onProgress) {
+    const { tracks, totalPoints, start, end, daysFailed } = await filteredTracks(p, onProgress);
     const list = [...tracks.values()].sort((a, b) => b.points.length - a.points.length);
 
     return {
@@ -362,6 +403,7 @@ const KANPStatic = (() => {
       returned_points: totalPoints,
       dense: totalPoints > DENSE_POINTS,
       aircraft_count: list.length,
+      days_failed: daysFailed,
       tracks: list,
       snapshot_generated: summaryCache ? summaryCache.generated : null,
     };
@@ -401,7 +443,7 @@ const KANPStatic = (() => {
               callsigns: new Set() };
         top.set(t.hex, e);
       }
-      if (t.flight) e.callsigns.add(t.flight);
+      t.flights.forEach(f => e.callsigns.add(f[1]));
 
       for (const [ts, lat, lon, alt, , og] of t.points) {
         const d = new Date(ts * 1000);
@@ -463,7 +505,7 @@ const KANPStatic = (() => {
       for (const [ts, lat, lon, alt, gs, og] of t.points) {
         const dist = haversineNm(KANP.LAT, KANP.LON, lat, lon).toFixed(2);
         lines.push([ts, new Date(ts * 1000).toLocaleString().replace(/,/g, ''),
-          t.hex, t.flight || '', t.reg || '', t.type || '',
+          t.hex, KANP.flightAt(t, ts), t.reg || '', t.type || '',
           lat, lon, alt ?? '', gs ?? '', dist, og, t.military ? 1 : 0].join(','));
       }
     });

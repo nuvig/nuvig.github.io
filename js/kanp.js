@@ -49,6 +49,7 @@ function initTabs() {
     if (btn.dataset.tab === 'tab-rush') KANPRush.onShow();
     if (btn.dataset.tab === 'tab-live') {
       if (window._liveMap) window._liveMap.invalidateSize();
+      ensureAllTimeGrid();
       renderTemporalGrid();
     }
   };
@@ -78,7 +79,7 @@ KANP.apiBase = function () {
 // ---------------------------------------------------------------------------
 // Data routing: Pi API when reachable, GitHub hourly snapshots otherwise
 // ---------------------------------------------------------------------------
-KANP.getTracks = async function (params) {
+KANP.getTracks = async function (params, onProgress) {
   if (KANP.apiBase()) {
     try {
       const d = await KANP.apiFetch('/api/tracks', params);
@@ -88,7 +89,7 @@ KANP.getTracks = async function (params) {
       console.warn('[KANP] Pi API unreachable, falling back to snapshots:', e.message);
     }
   }
-  const d = await KANPStatic.getTracks(params);
+  const d = await KANPStatic.getTracks(params, onProgress);
   d._source = 'github';
   return d;
 };
@@ -106,6 +107,16 @@ KANP.getStats = async function (params) {
   const d = await KANPStatic.getStats(params);
   d._source = 'github';
   return d;
+};
+
+// The callsign a track was using at time ts. `flights` is [[ts, callsign], …]
+// (snapshots only); the Pi API sends just the last one, `flight`.
+KANP.flightAt = function (t, ts) {
+  const f = t.flights;
+  if (!f || !f.length) return t.flight || '';
+  let cs = f[0][1];
+  for (const [at, name] of f) { if (at > ts) break; cs = name; }
+  return cs;
 };
 
 KANP.sourceLabel = function (d) {
@@ -1155,7 +1166,7 @@ function initLive() {
   ro.observe(document.getElementById('temporal-canvas').parentElement);
 
   renderFromStorage();
-  loadAllTimeGrid();
+  if (document.getElementById('tab-live').classList.contains('active')) ensureAllTimeGrid();
   // Poll fast only when the Pi API is answering — hammering the hourly
   // GitHub snapshots (or a dead network) every few seconds buys nothing.
   const poll = async () => {
@@ -1314,6 +1325,15 @@ let livePanel = null;
 function liveRange() {
   const now = Math.floor(Date.now() / 1000);
   return { start: now - ALL_TIME_DAYS * 86_400, end: now };
+}
+
+// 60 days of stats files: fetched when the Live tab is first opened, not on
+// every page load — History is the default tab and never shows this grid.
+let allTimeStarted = false;
+function ensureAllTimeGrid() {
+  if (allTimeStarted) return;
+  allTimeStarted = true;
+  loadAllTimeGrid();
 }
 
 async function loadAllTimeGrid() {
