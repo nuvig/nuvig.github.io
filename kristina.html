@@ -581,15 +581,15 @@
       text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000 !important;
     }
     body.beast section b { color: #ffea00 !important; }
-    body.beast button:where(:not(#party *)) {
+    body.beast button:where(:not(#party *, #ny *)) {
       background: #ff1a1a !important; color: #fff !important;
       border: 4px solid #000 !important; border-radius: 14px !important;
       box-shadow: 0 6px 0 #000 !important; text-shadow: 2px 2px 0 #000;
       font-size: 20px !important; padding: 12px 26px !important;
     }
-    body.beast button:where(:not(#party *)):hover { background: #ff4d4d !important; }
-    body.beast button:where(:not(#party *))::before { content: '👉 '; }
-    body.beast button:where(:not(#party *))::after { content: ' 💰'; }
+    body.beast button:where(:not(#party *, #ny *)):hover { background: #ff4d4d !important; }
+    body.beast button:where(:not(#party *, #ny *))::before { content: '👉 '; }
+    body.beast button:where(:not(#party *, #ny *))::after { content: ' 💰'; }
     body.beast .orb {
       --glow: rgba(255, 212, 0, .6);
       position: relative; border: 6px solid #000;
@@ -838,6 +838,89 @@
     @media (prefers-reduced-motion: reduce) {
       #party .key, #party .stamp, #party .panel { animation: none; }
     }
+
+    /* — New Year overlay. A native <dialog>, everything scoped under #ny. — */
+    #nybtn {
+      position: fixed; top: 52px; left: 14px; z-index: 4; margin: 0; padding: 6px 13px;
+      font-size: 14px; background: rgba(20, 28, 42, .72); border-color: rgba(159, 176, 200, .5);
+    }
+    html.nyeve { overflow: hidden; }
+    #ny {
+      --cream: #fff1cf; --amber: #ffc857;
+      position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+      margin: 0; padding: 0; border: 0; overflow: hidden; background: #04061a; color: var(--cream);
+      font: 600 15px/1.25 'Segoe UI', system-ui, -apple-system, Arial, sans-serif; text-align: center;
+      text-transform: none; letter-spacing: normal; cursor: crosshair;
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    #ny:focus { outline: none; }
+    #ny::backdrop { background: #04061a; }
+    #ny canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #ny .fx { pointer-events: none; }
+    #ny p { margin: 0; }
+    #ny button { margin: 0; font: inherit; color: inherit; cursor: pointer; text-transform: none; letter-spacing: normal; touch-action: manipulation; }
+    #ny button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+    #ny .head { position: absolute; z-index: 3; left: 0; right: 0; top: 0; padding: max(60px, env(safe-area-inset-top)) 16px 0; pointer-events: none; }
+    #ny .hny {
+      font: 800 clamp(27px, 7.4vw, 58px)/1.04 'Avenir Next Condensed', 'Arial Narrow', 'Roboto Condensed', 'Segoe UI', system-ui, sans-serif;
+      letter-spacing: .05em; text-transform: uppercase;
+      color: rgba(255, 241, 207, .06); -webkit-text-stroke: 1px rgba(255, 241, 207, .4);
+      transition: color .6s, text-shadow .6s, -webkit-text-stroke-color .6s;
+    }
+    #ny.lit .hny { color: var(--cream); -webkit-text-stroke-color: transparent; text-shadow: 0 0 16px rgba(255, 200, 87, .8), 0 0 56px rgba(255, 122, 168, .5); }
+    #ny .clock {
+      margin-top: 12px; font: 700 clamp(34px, 9vw, 60px)/1 ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+      font-variant-numeric: tabular-nums; transform-origin: 50% 0;
+    }
+    #ny .clock.final { transform: scale(1.8); color: var(--amber); text-shadow: 0 0 26px rgba(255, 200, 87, .65); }
+    #ny .clock.final ~ p { visibility: hidden; }
+    #ny .clock.pop { animation: ny-pop .45s cubic-bezier(.2, 1.5, .4, 1); }
+    @keyframes ny-pop { from { transform: scale(2.6); } }
+    #ny .lbl { margin-top: 7px; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 241, 207, .64); }
+    #ny .say { margin-top: 8px; min-height: 1.3em; font-size: 14px; color: var(--amber); }
+    #ny .ctl { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; padding: 0 10px max(16px, env(safe-area-inset-bottom)); pointer-events: none; }
+    #ny .ctl button {
+      pointer-events: auto; padding: 11px 16px; border-radius: 999px; border: 1px solid rgba(255, 241, 207, .42);
+      background: rgba(8, 9, 28, .72); font-size: 15px; white-space: nowrap;
+    }
+    #ny .ctl button:hover { border-color: var(--amber); color: var(--amber); }
+    #ny .ctl #ny-drop { background: var(--amber); border-color: var(--amber); color: #2a1a05; font-weight: 700; }
+    #ny .ctl #ny-drop:hover { background: #ffd987; color: #2a1a05; }
+    #ny .ctl button:disabled { opacity: .45; cursor: default; }
+    #ny .corner { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: 12px; display: flex; gap: 8px; }
+    #ny .corner button {
+      width: 42px; height: 42px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 241, 207, .42);
+      background: rgba(8, 9, 28, .72); font-size: 18px; line-height: 40px;
+    }
+    #ny .corner svg { width: 16px; height: 16px; vertical-align: middle; }
+    #ny .sheet {
+      position: absolute; z-index: 4; left: 50%; bottom: 0; width: min(440px, 100%); max-height: 84%; overflow: auto; transform: translateX(-50%);
+      padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: #fff8e6; color: #2a2238;
+      text-align: left; cursor: default; touch-action: pan-y; box-shadow: 0 -12px 40px rgba(0, 0, 0, .55);
+      animation: ny-up .3s cubic-bezier(.2, 1, .4, 1);
+    }
+    #ny .sheet[hidden] { display: none; }
+    @keyframes ny-up { from { transform: translate(-50%, 100%); } }
+    #ny .sh-h { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 2px solid #2a2238; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #7a6a52; }
+    #ny .sh-h b { letter-spacing: .04em; color: #b3261e; }
+    #ny .r {
+      display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 10px 0;
+      border: 0; border-bottom: 1px solid rgba(42, 34, 56, .16); border-radius: 0; background: none; text-align: left; font-size: 15px;
+    }
+    #ny .r i { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid #2a2238; border-radius: 5px; font-style: normal; font-size: 15px; line-height: 1; }
+    #ny .r[aria-checked=true] i { background: #2a2238; color: #ffc857; }
+    #ny .r[aria-checked=true] i::before { content: '✓'; }
+    #ny .r em { font: 600 12px/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace; color: #b3261e; text-align: right; }
+    #ny .r.no { animation: ny-no .3s; }
+    @keyframes ny-no { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    #ny #ny-done { display: block; margin: 14px auto 0; padding: 9px 22px; border-radius: 999px; border: 1px solid #2a2238; background: none; }
+    @media (max-width: 380px) { #ny .ctl button { padding: 10px 12px; font-size: 14px; } }
+    @media (max-height: 560px) and (orientation: landscape) {
+      #ny .head { right: auto; width: 46%; padding-top: 14px; }
+      #ny .ctl { right: auto; width: 46%; flex-wrap: wrap; padding-bottom: 10px; }
+      #ny .hny { font-size: clamp(22px, 4.6vw, 40px); } #ny .clock { font-size: 34px; margin-top: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #ny .clock.pop, #ny .sheet { animation: none; } }
   </style>
 </head>
 <body>
@@ -1069,6 +1152,33 @@
     <div class="corner">
       <button type="button" id="pmute" aria-label="sound" aria-pressed="true">🔊</button>
       <button type="button" id="pclose" aria-label="close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+    </div>
+  </dialog>
+
+  <button id="nybtn" type="button">🎆 2027™</button>
+
+  <dialog id="ny" aria-label="Happy New Year" tabindex="-1">
+    <canvas class="sky" aria-hidden="true"></canvas>
+    <canvas class="fx" aria-hidden="true"></canvas>
+    <div class="head">
+      <p class="hny">Happy New Year™,<br>Kristina™.</p>
+      <p class="clock" role="timer">00:00</p>
+      <p class="lbl">until 2027™</p>
+      <p class="say" role="status">tap™ → fireworks™</p>
+    </div>
+    <div class="ctl">
+      <button type="button" id="ny-drop">rehearsal™</button>
+      <button type="button" id="ny-cork">cork™</button>
+      <button type="button" id="ny-res">resolutions™</button>
+    </div>
+    <div class="sheet" hidden>
+      <p class="sh-h">resolutions™ <b id="ny-kept"></b></p>
+      <div class="list"></div>
+      <button type="button" id="ny-done">done™</button>
+    </div>
+    <div class="corner">
+      <button type="button" id="ny-mute" aria-label="sound" aria-pressed="true">🔊</button>
+      <button type="button" id="ny-close" aria-label="close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
     </div>
   </dialog>
 
@@ -1350,7 +1460,7 @@
       return s;
     }
     function beastNode(n) {
-      if (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest('#party, #beastbar, #tm, #shellfall, script, style'))) return;
+      if (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest('#party, #ny, #nybtn, #beastbar, #tm, #shellfall, script, style'))) return;
       const st = bState.get(n);
       if (st && n.nodeValue === st.shown) return;   // our own write
       const orig = n.nodeValue, shown = beastify(orig);
@@ -1388,7 +1498,7 @@
     try { if (localStorage.getItem('kristina-beast') === '1') setBeast(true); } catch (_) {}
   </script>
   <script>
-  // Party overlay: opens on every load, closes on X or Esc, comes back from the 🎉 button. One rAF
+  // Party overlay: opens from the 🎉 button (the New Year overlay has the on-load slot), closes on X or Esc. One rAF
   // loop, stopped while closed. bg canvas = sky, sea, airplane; fg canvas = everything that falls.
   (() => {
     const P = document.getElementById('party');
@@ -2159,6 +2269,429 @@
 
     for (const [k, i] of LV) setLever(k, i, S[k][i]);
     for (const [k] of FAD) fad[k].set(S[k]);
+  })();
+  </script>
+  <script>
+  // New Year overlay: opens on every load (the party moved to its 🎉 button), closes on X or Esc, comes
+  // back from the 🎆 button. Counts down to local midnight, lowers the ball over the last minute, then the
+  // sign turns to 2027. "rehearsal" runs a 10 s drop. sky canvas = scene, fx canvas = fireworks (fading trails).
+  (() => {
+    const N = document.getElementById('ny');
+    const $ = s => N.querySelector(s);
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const R = (a, b) => a + Math.random() * (b - a);
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const TAU = Math.PI * 2;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const YEAR = 2027, T = new Date(YEAR, 0, 1).getTime();   // midnight on her clock
+    const sky = $('.sky'), sx = sky.getContext('2d'), fxc = $('.fx'), fx = fxc.getContext('2d');
+    const back = document.createElement('canvas'), bk = back.getContext('2d');
+    const head = $('.head'), ctl = $('.ctl'), clock = $('.clock'), lbl = $('.lbl'), sayEl = $('.say'), dropBtn = $('#ny-drop'), sheet = $('.sheet');
+    const say = s => { sayEl.textContent = s; };
+    let open = false, raf = 0, last = 0, now = 0, W = 0, H = 0, dpr = 1, small = false;
+    let mode = 'eve', arrived = false, drop = null, revert = 0, lastTxt = '', heat = 0, flash = 0;
+    const timers = new Set();
+    const later = (f, ms) => { const id = setTimeout(() => { timers.delete(id); f(); }, ms); timers.add(id); return id; };
+
+    // ── sound: silent until she touches something ──────────────────────────
+    let ac, master, noiseBuf, muted = false, touched = false, tuneG = null;
+    for (const ev of ['pointerup', 'keydown', 'click']) N.addEventListener(ev, () => { touched = true; }, true);
+    function audio() {
+      if (muted || !(navigator.userActivation ? navigator.userActivation.hasBeenActive : touched)) return null;
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ac = new AC();
+        master = ac.createGain(); master.gain.value = .5;
+        const comp = ac.createDynamicsCompressor();
+        master.connect(comp); comp.connect(ac.destination);
+        noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    }
+    function tone(f, dur, { type = 'sine', vol = .3, at = 0, to = 0, atk = .005, out } = {}) {
+      if (!audio()) return;
+      const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + atk);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out || master); o.start(t); o.stop(t + dur + .05);
+    }
+    function hiss(dur, { vol = .3, at = 0, f = 1200, to = 0, q = .7, type = 'lowpass' } = {}) {
+      if (!audio()) return;
+      const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t);
+      if (to) b.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(b); b.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur);
+    }
+    const sfx = {
+      tick: () => tone(1040, .09, { type: 'triangle', vol: .24 }),
+      bell: () => [1, 2, 2.76, 5.4].forEach((m, i) => tone(392 * m, 3 / (i + 1) + .3, { vol: .26 / (i + 1) })),
+      launch: () => tone(R(300, 420), .5, { to: R(1100, 1600), vol: .035 }),
+      boom: () => { hiss(.9, { vol: R(.22, .36), f: R(600, 1100), to: 80 }); hiss(.6, { vol: .05, at: .2, f: 5200, type: 'highpass' }); },
+      cork: () => { tone(240, .1, { to: 900, vol: .45 }); hiss(1.3, { vol: .12, at: .06, f: 5200, type: 'highpass' }); },
+      check: () => { tone(880, .12, { vol: .16 }); tone(1320, .3, { vol: .12, at: .08 }); },
+      nope: () => { tone(300, .3, { to: 250, vol: .14, type: 'triangle' }); tone(230, .6, { to: 170, vol: .14, type: 'triangle', at: .32 }); },
+    };
+    // Auld Lang Syne, one verse: [frequency, beats].
+    const C4 = 261.63, D4 = 293.66, F4 = 349.23, G4 = 392, A4 = 440, C5 = 523.25, D5 = 587.33;
+    const ALS = [[C4, 1], [F4, 1.5], [F4, .5], [F4, 1], [A4, 1], [G4, 1.5], [F4, .5], [G4, 1], [A4, 1], [F4, 1.5], [F4, .5], [A4, 1], [C5, 1], [D5, 3],
+      [D5, 1], [C5, 1.5], [A4, .5], [A4, 1], [F4, 1], [G4, 1.5], [F4, .5], [G4, 1], [A4, 1], [F4, 1.5], [D4, .5], [D4, 1], [C4, 1], [F4, 3]];
+    function stopTune() {
+      if (!tuneG) return;
+      const g = tuneG; tuneG = null;
+      try { g.gain.setTargetAtTime(0, ac.currentTime, .05); } catch (_) {}
+      setTimeout(() => g.disconnect(), 400);
+    }
+    function tune() {
+      stopTune();
+      if (!audio()) return;
+      tuneG = ac.createGain(); tuneG.connect(master);
+      let at = 1.4;
+      for (const [f, b] of ALS) {
+        const d = b * .46;
+        tone(f * 2, d + .9, { vol: .17, at, out: tuneG }); tone(f * 4, .4, { vol: .04, at, out: tuneG });
+        tone(f, d + .5, { vol: .08, type: 'triangle', at, out: tuneG });
+        at += d;
+      }
+    }
+
+    // ── the sign: four 5×7 bulb digits inside a chasing border ─────────────
+    const GLY = {
+      0: ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+      2: ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+      6: ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+      7: ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+    };
+    const COLS = 27, ROWS = 11, YR = [2, 0, 2];
+    const bulbs = [], rim = [];
+    for (let d = 0; d < 4; d++) for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) bulbs.push({ d, r, c, x: 0, y: 0, v: 0, on: d < 3 && GLY[YR[d]][r][c] === '1' });
+    // Last digit: 6 until midnight, 7 after. With a wipe, the old one goes dark and the new one lights row by row.
+    function setYear(n, wipe) {
+      for (const b of bulbs) {
+        if (b.d !== 3) continue;
+        const on = GLY[n][b.r][b.c] === '1';
+        if (wipe && !calm) { b.on = false; later(() => { b.on = on; }, 260 + b.r * 80); } else b.on = on;
+      }
+    }
+    let pitch = 10, sg = { x: 0, y: 0, w: 0, h: 0 }, cx = 0, ballR = 30, yTop = 0, yBot = 0, glow, halo;
+    function mulberry(a) { return () => { let t = a += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    const srnd = mulberry(7);
+    const stars = Array.from({ length: 110 }, () => ({ x: srnd(), y: srnd(), s: .6 + srnd() * 1.3, k: srnd() * TAU, w: .5 + srnd() * 2 }));
+    function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+    function sprite(size, stops) {
+      const c = document.createElement('canvas'); c.width = c.height = Math.max(2, Math.ceil(size * dpr));
+      const g = c.getContext('2d'), h = c.width / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
+      for (const [o, col] of stops) gr.addColorStop(o, col);
+      g.fillStyle = gr; g.fillRect(0, 0, c.width, c.width);
+      return c;
+    }
+    function layout() {
+      const o = N.getBoundingClientRect(); W = o.width; H = o.height; dpr = Math.min(2, devicePixelRatio || 1); small = W < 700;
+      for (const c of [sky, fxc, back]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+      const side = matchMedia('(max-height: 560px) and (orientation: landscape)').matches;
+      const x0 = side ? W * .46 : 0, top = side ? 58 : head.getBoundingClientRect().bottom - o.top + 6;
+      const bot = side ? H - 10 : ctl.getBoundingClientRect().top - o.top - 12, availW = W - x0, availH = Math.max(120, bot - top);
+      pitch = clamp(Math.min(availW * .9 / COLS, availH * .36 / ROWS), 4, 22);
+      sg = { w: COLS * pitch, h: ROWS * pitch }; sg.x = x0 + (availW - sg.w) / 2; sg.y = bot - sg.h;
+      cx = sg.x + sg.w / 2; ballR = clamp(pitch * 2.3, 14, 52);
+      yTop = top + ballR + 6; yBot = Math.max(yTop + 10, sg.y - ballR - 3);
+      for (const b of bulbs) { b.x = sg.x + (2 + b.d * 6 + b.c + .5) * pitch; b.y = sg.y + (2 + b.r + .5) * pitch; }
+      rim.length = 0;
+      const m = pitch * .8, rx = sg.x + m, ry = sg.y + m, rw = sg.w - m * 2, rh = sg.h - m * 2, nx = Math.round(rw / (pitch * 1.45)), ny = Math.round(rh / (pitch * 1.45));
+      for (let i = 0; i < nx; i++) rim.push({ x: rx + rw * i / nx, y: ry, v: 0 });
+      for (let i = 0; i < ny; i++) rim.push({ x: rx + rw, y: ry + rh * i / ny, v: 0 });
+      for (let i = 0; i < nx; i++) rim.push({ x: rx + rw - rw * i / nx, y: ry + rh, v: 0 });
+      for (let i = 0; i < ny; i++) rim.push({ x: rx, y: ry + rh - rh * i / ny, v: 0 });
+      glow = sprite(pitch * 3.4, [[0, 'rgba(255,252,240,1)'], [.16, 'rgba(255,224,150,.95)'], [.42, 'rgba(255,170,50,.3)'], [1, 'rgba(255,120,0,0)']]);
+      halo = sprite(ballR * 7, [[0, 'rgba(255,240,200,.5)'], [.3, 'rgba(255,200,110,.18)'], [1, 'rgba(255,160,60,0)']]);
+      paintBack();
+    }
+    // Everything that never moves: sky, skyline, tower, pole, the sign board and its dark bulbs.
+    function paintBack() {
+      const g = bk; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const gr = g.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, '#04061a'); gr.addColorStop(.5, '#111340'); gr.addColorStop(.82, '#2b1a52'); gr.addColorStop(1, '#5a2a5c');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      const rnd = mulberry(YEAR), maxH = Math.max(50, H - (sg.y + sg.h * .4));
+      for (let x = -10; x < W;) {
+        const bw = 26 + rnd() * 54, bh = maxH * (.3 + rnd() * .7);
+        g.fillStyle = rnd() < .5 ? '#0a0b1e' : '#0e0f27'; g.fillRect(x, H - bh, bw, bh);
+        g.fillStyle = 'rgba(255,205,120,.5)';
+        for (let wy = H - bh + 6; wy < H - 6; wy += 9) for (let wx = x + 5; wx < x + bw - 6; wx += 8) if (rnd() < .16) g.fillRect(wx, wy, 3, 4);
+        x += bw + rnd() * 6 - 2;
+      }
+      g.fillStyle = '#070816'; g.fillRect(sg.x + sg.w * .08, sg.y + sg.h - 2, sg.w * .84, H);
+      const pw = Math.max(3, pitch * .36), py = yTop - ballR - 3, pg = g.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0);
+      pg.addColorStop(0, '#4c5270'); pg.addColorStop(.45, '#d5daea'); pg.addColorStop(1, '#3e4360');
+      g.fillStyle = pg; g.fillRect(cx - pw / 2, py, pw, sg.y - py + 2);
+      g.beginPath(); g.arc(cx, py, pw * .9, 0, TAU); g.fill();
+      rr(g, sg.x, sg.y, sg.w, sg.h, pitch * .9); g.fillStyle = '#140d1f'; g.fill();
+      g.lineWidth = Math.max(1.5, pitch * .16); g.strokeStyle = '#9a772f'; g.stroke();
+      g.fillStyle = '#34271c';
+      for (const b of bulbs) { g.beginPath(); g.arc(b.x, b.y, pitch * .3, 0, TAU); g.fill(); }
+      for (const b of rim) { g.beginPath(); g.arc(b.x, b.y, pitch * .24, 0, TAU); g.fill(); }
+    }
+    function drawSign(dt) {
+      const g = sx, lit = mode === 'new', s = pitch * 3.4, q = s * .78;
+      g.globalCompositeOperation = 'lighter';
+      for (const b of bulbs) {
+        const tgt = !b.on ? 0 : calm ? (lit ? 1 : .5) : lit ? .78 + .22 * Math.sin(now * 7 - (b.d * 6 + b.c) * .55) : .5 + .04 * Math.sin(now * 31 + b.x);
+        b.v += (tgt - b.v) * Math.min(1, dt * 14);
+        if (b.v < .02) continue;
+        g.globalAlpha = b.v; g.drawImage(glow, b.x - s / 2, b.y - s / 2, s, s);
+      }
+      rim.forEach((b, i) => {
+        const tgt = calm ? (lit ? .7 : .2) : lit ? ((i + Math.floor(now * 12)) % 3 === 0 ? 1 : .12) : ((i + Math.floor(now * 1.5)) % 4 === 0 ? .42 : 0);
+        b.v += (tgt - b.v) * Math.min(1, dt * 16);
+        if (b.v < .02) return;
+        g.globalAlpha = b.v; g.drawImage(glow, b.x - q / 2, b.y - q / 2, q, q);
+      });
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+    // The ball: light panels on a turning sphere. Warm white while it waits, every colour once it counts.
+    const facets = [];
+    for (let i = 1; i < 12; i++) { const th = i / 12 * Math.PI, n = Math.max(4, Math.round(26 * Math.sin(th))); for (let j = 0; j < n; j++) facets.push({ th, ph: j / n * TAU + i * .4, k: Math.random() * TAU, s: R(2, 6) }); }
+    function drawBall(y) {
+      const g = sx, r = ballR, hs = r * 7 * (1 + heat * .35);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = .5 + heat * .5; g.drawImage(halo, cx - hs / 2, y - hs / 2, hs, hs);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      const bg = g.createRadialGradient(cx - r * .3, y - r * .35, r * .1, cx, y, r); bg.addColorStop(0, '#39407a'); bg.addColorStop(1, '#0a0c22');
+      g.fillStyle = bg; g.beginPath(); g.arc(cx, y, r, 0, TAU); g.fill();
+      g.globalCompositeOperation = 'lighter';
+      const rot = calm ? 0 : now * (.5 + heat * 1.4);
+      for (const f of facets) {
+        const st = Math.sin(f.th), z = st * Math.sin(f.ph + rot);
+        if (z < -.05) continue;
+        const x = cx + st * Math.cos(f.ph + rot) * r * .94, yy = y - Math.cos(f.th) * r * .94;
+        const tw = .5 + .5 * Math.sin(now * f.s + f.k), a = (.25 + .75 * z) * (.35 + .65 * tw), s = r * .1 * (.5 + .5 * z) + .6;
+        g.fillStyle = heat > .5 ? `hsla(${(f.ph * 57.3 + f.th * 90 + now * 140) % 360},90%,${62 + tw * 25}%,${a})` : `hsla(${40 + tw * 12},${70 - tw * 50}%,${66 + tw * 28}%,${a})`;
+        g.fillRect(x - s, yy - s, s * 2, s * 2);
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+
+    // ── fireworks, confetti, corks ─────────────────────────────────────────
+    let parts = [], rockets = [], conf = [], corks = [], idle = 9, nCork = 0;
+    const HUES = [44, 338, 170, 265, 8, 205, 0];   // 0 = white
+    const CONF = ['#ffc857', '#fff1cf', '#ff7aa8', '#8fd3c7', '#9b7bff', '#ff6b4a'];
+    function shell(tx, ty) {
+      if (tx == null) { tx = R(W * .1, W * .9); ty = R(H * .1, H * .5); }
+      rockets.push({ x0: clamp(tx + R(-70, 70), 10, W - 10), tx, ty, t: 0, dur: R(.55, .9) });
+      sfx.launch();
+    }
+    function burst(x, y) {
+      const cap = small ? 700 : 1600; if (parts.length > cap) parts.splice(0, parts.length - cap);
+      const kind = pick(['peony', 'peony', 'ring', 'willow', 'duo']), V = clamp(Math.min(W, H) * .62, 170, 430) * R(.8, 1.1);
+      const n = Math.round((small ? 60 : 110) * (calm ? .5 : 1)), h1 = pick(HUES), h2 = pick(HUES), wil = kind === 'willow';
+      for (let i = 0; i < n; i++) {
+        const a = R(0, TAU), sp = kind === 'ring' ? 1 : wil ? R(.3, 1) : Math.sqrt(1 - R(-1, 1) ** 2), hue = wil ? 42 : kind === 'duo' && i % 2 ? h2 : h1;
+        parts.push({ x, y, px: x, py: y, vx: Math.cos(a) * V * sp, vy: Math.sin(a) * V * sp, life: 0, max: wil ? R(1.8, 2.6) : R(.9, 1.5), hue, sat: hue ? 95 : 0, drag: wil ? 1.5 : 2.1, grav: wil ? 130 : 70, w: small ? 1.6 : 2, spark: Math.random() < .3 });
+      }
+      flash = Math.min(1, flash + .2); sfx.boom();
+    }
+    function stepFx(dt) {
+      const g = fx; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!parts.length && !rockets.length) { if (idle < 9 && (idle += dt) > 1.2) { g.clearRect(0, 0, W, H); idle = 9; } if (idle >= 9) return; } else idle = 0;
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt * 9)})`; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]; r.t += dt;
+        const u = Math.min(1, r.t / r.dur), e = 1 - (1 - u) ** 2, x = lerp(r.x0, r.tx, e), y = lerp(H, r.ty, e);
+        g.strokeStyle = 'rgba(255,220,160,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(r.px == null ? x : r.px, r.py == null ? y : r.py); g.lineTo(x, y); g.stroke();
+        r.px = x; r.py = y;
+        if (u >= 1) { rockets.splice(i, 1); burst(r.tx, r.ty); }
+      }
+      let k = 0;
+      for (const p of parts) {
+        p.life += dt; if (p.life >= p.max) continue;
+        const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy = p.vy * d + p.grav * dt; p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt;
+        const u = p.life / p.max, a = (1 - u * u) * (p.spark && u > .5 && Math.random() < .5 ? .15 : 1);
+        g.strokeStyle = `hsla(${p.hue},${p.sat}%,${p.lum || 78 - u * 28}%,${a})`; g.lineWidth = p.w; g.beginPath(); g.moveTo(p.px, p.py); g.lineTo(p.x, p.y); g.stroke();
+        parts[k++] = p;
+      }
+      parts.length = k;
+    }
+    function confetti(n) {
+      if (calm) return;
+      for (let i = 0; i < n; i++) conf.push({ x: R(0, W), y: R(-H * .6, -10), vx: R(-30, 30), vy: R(70, 190), a: R(0, TAU), va: R(-6, 6), f: R(0, TAU), vf: R(4, 11), w: R(5, 10), h: R(8, 15), c: pick(CONF) });
+    }
+    function cork() {
+      const b = $('#ny-cork').getBoundingClientRect(), o = N.getBoundingClientRect(), x = b.left - o.left + b.width / 2, y = b.top - o.top;
+      corks.push({ x, y, vx: R(-240, 240), vy: -Math.sqrt(2800 * H * R(.5, .85)), a: 0, va: R(-14, 14) });
+      for (let i = 0; i < (small ? 30 : 50); i++) { const a = -Math.PI / 2 + R(-.5, .5), v = R(200, 620); parts.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: R(.4, .9), hue: 45, sat: 40, lum: 90, drag: 1.2, grav: 620, w: 2.4, spark: false }); }
+      sfx.cork(); say('corks™ → ' + ++nCork);
+    }
+    function drawLoose(dt) {
+      const g = sx; let k = 0;
+      for (const c of conf) {
+        c.x += (c.vx + Math.sin(now * 1.3 + c.f) * 24) * dt; c.y += c.vy * dt; c.a += c.va * dt; c.f += c.vf * dt;
+        if (c.y > H + 20) continue;
+        g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(1, Math.cos(c.f)); g.fillStyle = c.c; g.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); g.restore();
+        conf[k++] = c;
+      }
+      conf.length = k; k = 0;
+      for (const c of corks) {
+        c.vy += 1400 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.va * dt;
+        if (c.x < 8 || c.x > W - 8) { c.x = clamp(c.x, 8, W - 8); c.vx *= -.7; }
+        if (c.y < 10 && c.vy < 0) { c.y = 10; c.vy *= -.5; }
+        if (c.y > H + 40) continue;
+        g.save(); g.translate(c.x, c.y); g.rotate(c.a);
+        g.fillStyle = '#c99b5a'; rr(g, -6, -8, 12, 18, 3); g.fill(); g.fillStyle = '#e8c489'; rr(g, -8, -12, 16, 8, 4); g.fill();
+        g.restore();
+        corks[k++] = c;
+      }
+      corks.length = k;
+    }
+
+    // ── the clock ──────────────────────────────────────────────────────────
+    const pad = n => String(n).padStart(2, '0');
+    function fmt(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600); return (d ? d + 'd ' : '') + (d || h ? pad(h) + ':' : '') + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); }
+    function clockText(t, count) {
+      const txt = count > 0 ? String(count) : arrived ? fmt(Math.floor((t - T) / 1000)) : fmt(Math.ceil((T - t) / 1000));
+      if (txt === lastTxt) return;
+      lastTxt = txt; clock.textContent = txt; clock.classList.toggle('final', count > 0);
+      if (count > 0) { clock.classList.remove('pop'); void clock.offsetWidth; clock.classList.add('pop'); sfx.tick(); }
+      lbl.textContent = (arrived ? 'into ' : 'until ') + YEAR + '™';
+      syncBtn();
+    }
+    function syncBtn() {
+      dropBtn.textContent = arrived ? 'again™' : 'rehearsal™';
+      dropBtn.disabled = !!drop || (!arrived && T - Date.now() < 75000);
+    }
+    function celebrate() {
+      mode = 'new'; N.classList.add('lit'); setYear(7, true); flash = 1; clearTimeout(revert);
+      sfx.bell(); tune(); confetti(small ? 90 : 170);
+      const n = calm ? 6 : small ? 18 : 28;
+      for (let i = 0; i < n; i++) later(() => shell(), 150 + i * 430 + R(0, 300));
+      later(() => confetti(small ? 50 : 90), 5000);
+      if (arrived) say(YEAR + '™ → here™');
+      else {
+        say('rehearsal™ → does not count™');
+        revert = later(() => { if (arrived) return; mode = 'eve'; N.classList.remove('lit'); setYear(6, true); say('2026™ → still going™'); }, 15000);
+      }
+      syncBtn();
+    }
+    function rehearse() {
+      if (drop || (!arrived && T - Date.now() < 75000)) return;
+      timers.forEach(clearTimeout); timers.clear(); stopTune();
+      mode = 'eve'; N.classList.remove('lit'); setYear(6, false);
+      drop = { t0: Date.now(), t1: Date.now() + 10000, count: true };
+      say(arrived ? YEAR + '™ → again™' : 'rehearsal™ → 10 s'); syncBtn();
+    }
+    function frame(ms) {
+      if (!open) return;
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms; now += dt;
+      const t = Date.now();
+      if (!arrived && t >= T) { arrived = true; drop = null; celebrate(); }
+      let p = 0, count = 0;
+      if (drop) {
+        p = clamp((t - drop.t0) / (drop.t1 - drop.t0));
+        if (drop.count) count = Math.ceil((drop.t1 - t) / 1000);
+        if (t >= drop.t1) { drop = null; count = 0; celebrate(); }
+      } else if (mode === 'new') p = 1;
+      else { const rem = T - t; if (rem < 60000) p = 1 - rem / 60000; if (rem <= 10000) count = Math.ceil(rem / 1000); }
+      clockText(t, count);
+      heat += ((mode === 'new' || count ? 1 : p > 0 ? .4 : 0) - heat) * Math.min(1, dt * 3);
+      const g = sx; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.fillStyle = '#fff';
+      for (const s of stars) { g.globalAlpha = calm ? .6 : .25 + .75 * Math.sin(now * s.w + s.k) ** 2; g.fillRect(s.x * W, s.y * (sg.y - 20), s.s, s.s); }
+      g.globalAlpha = 1;
+      drawSign(dt); drawBall(lerp(yTop, yBot, p));
+      if (flash > .01) { g.fillStyle = `rgba(255,236,200,${flash * .3})`; g.fillRect(0, 0, W, H); flash *= Math.exp(-dt * 5); }
+      drawLoose(dt); stepFx(dt);
+    }
+
+    // ── resolutions: keep = stays, break = unchecks itself, never = won't check, locked = won't uncheck ──
+    const RES = [
+      { t: 'chill™', kind: 'keep', on: 'resolved™' },
+      { t: 'stop playing with fire™', kind: 'break', on: 'resolved™', off: ['broken™ → 12:01', 'still lit™', 'fire™ remains fire™'] },
+      { t: 'get out of the shower™', kind: 'break', on: 'out™', off: ['5 more minutes™', 'water™ → still on'] },
+      { t: 'try the cheesy bread™', kind: 'never', off: ['no™ :C', 'despised™', 'still no™'] },
+      { t: 'floor time™', kind: 'locked', on: 'kept™ → always', off: ['kept™ → always', 'she is sitting™'] },
+      { t: 'he’s done working on shit™', kind: 'never', off: ['soon™', 'almost™ (no™)', 'soon™ is a trademark of no™'] },
+      { t: 'Olive Garden™ → with her™', kind: 'keep', on: 'her breadsticks™ → 1' },
+      { t: 'Fortnite™ → squad™ 4/4', kind: 'keep', on: 'victory royale™' },
+    ];
+    const list = $('.list'), keptEl = $('#ny-kept'), most = RES.filter(q => q.kind === 'keep' || q.kind === 'locked').length;
+    const rows = RES.map(q => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'r'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', q.kind === 'locked');
+      b.innerHTML = '<i></i><span></span><em></em>'; b.children[1].textContent = q.t;
+      if (q.kind === 'locked') b.children[2].textContent = q.on;
+      q.n = 0; b.onclick = () => resolve(q, b); list.appendChild(b);
+      return b;
+    });
+    function tally() { const k = rows.filter(b => b.getAttribute('aria-checked') === 'true').length; keptEl.textContent = 'kept™ → ' + k + '/' + rows.length; return k; }
+    function resolve(q, b) {
+      const em = b.children[2], on = b.getAttribute('aria-checked') === 'true';
+      const nope = () => { em.textContent = q.off[q.n++ % q.off.length]; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); sfx.nope(); };
+      if (q.kind === 'locked' || q.kind === 'never') nope();
+      else if (on) { b.setAttribute('aria-checked', false); em.textContent = ''; }
+      else {
+        b.setAttribute('aria-checked', true); em.textContent = q.on; sfx.check();
+        if (q.kind === 'break') setTimeout(() => { b.setAttribute('aria-checked', false); nope(); tally(); }, 1300);
+        else if (rows.every((r, i) => RES[i].kind !== 'keep' || r.getAttribute('aria-checked') === 'true')) { say('resolutions™ → ' + most + '/' + rows.length + ' kept™'); for (let i = 0; i < 4; i++) later(() => shell(), i * 260); }
+      }
+      tally();
+    }
+    tally();
+    const setSheet = on => { sheet.hidden = !on; $('#ny-res').setAttribute('aria-expanded', on); };
+    $('#ny-res').onclick = () => setSheet(sheet.hidden);
+    $('#ny-done').onclick = () => setSheet(false);
+    dropBtn.onclick = rehearse;
+    $('#ny-cork').onclick = cork;
+
+    // Tap or drag the sky: a shell goes where she points.
+    let down = false, shotAt = 0, lx = 0, ly = 0;
+    const shoot = e => { const o = N.getBoundingClientRect(); lx = e.clientX; ly = e.clientY; shotAt = performance.now(); shell(e.clientX - o.left, e.clientY - o.top); };
+    N.addEventListener('pointerdown', e => {
+      if (e.target.closest('button, .sheet, .corner')) return;
+      if (!sheet.hidden) { setSheet(false); return; }
+      down = true; shoot(e);
+    });
+    N.addEventListener('pointermove', e => { if (down && performance.now() - shotAt > 110 && Math.hypot(e.clientX - lx, e.clientY - ly) > 50) shoot(e); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) N.addEventListener(ev, () => { down = false; });
+
+    // ── open, close ────────────────────────────────────────────────────────
+    function show() {
+      if (open) return;
+      if (N.showModal) N.showModal(); else N.setAttribute('open', '');
+      N.focus({ preventScroll: true });
+      document.documentElement.classList.add('nyeve');
+      open = true; arrived = Date.now() >= T; mode = 'eve'; drop = null; lastTxt = ''; heat = 0; N.classList.remove('lit'); setYear(6, false);
+      layout(); last = 0; raf = requestAnimationFrame(frame);
+      if (ac && !muted) ac.resume();
+      // After midnight every open gets a short drop of its own, then the show.
+      if (arrived) { drop = { t0: Date.now() + 500, t1: Date.now() + 1900, count: false }; say(YEAR + '™ → here™'); }
+      else say('tap™ → fireworks™');
+      syncBtn();
+    }
+    N.addEventListener('close', () => {
+      open = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers.clear(); stopTune();
+      parts = []; rockets = []; conf = []; corks = []; drop = null; setSheet(false);
+      if (ac) ac.suspend();
+      document.documentElement.classList.remove('nyeve');
+    });
+    N.addEventListener('cancel', e => { if (!sheet.hidden) { e.preventDefault(); setSheet(false); } });
+    $('#ny-close').onclick = () => { if (N.close) N.close(); else { N.removeAttribute('open'); N.dispatchEvent(new Event('close')); } };
+    $('#ny-mute').onclick = e => {
+      muted = !muted; const b = e.currentTarget; b.textContent = muted ? '🔇' : '🔊'; b.setAttribute('aria-pressed', !muted);
+      if (ac) { if (muted) ac.suspend(); else ac.resume(); }
+      if (!muted) sfx.check();
+    };
+    document.getElementById('nybtn').onclick = show;
+    addEventListener('resize', () => { if (open) layout(); });
+    // Closed at midnight: it opens itself.
+    if (Date.now() < T) setTimeout(show, T - Date.now() + 30);
     show();
   })();
   </script>
