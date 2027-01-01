@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>KANP in 3D — Lee Airport and its traffic pattern</title>
+  <meta name="description" content="Lee Airport (KANP) as a 3-D model in the browser: terrain, the South River, runway 12/30, the left-traffic pattern, and circuits actually flown.">
+  <!-- Unlinked: no tools.html card, no sitemap entry. To promote: drop the noindex meta, add both. -->
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://jesselevine.net/field3d.html">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/main.css?v=3">
+  <style>
+    html, body { height: 100%; }
+    body { max-width: none; margin: 0; padding: 0; overflow: hidden; background: #0a0e18; }
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    #scene:active { cursor: grabbing; }
+    #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+    .lbl {
+      position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 11.5px; line-height: 1;
+      color: #f2f2f2; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+      will-change: transform; visibility: hidden;
+    }
+    .lbl.leg { font-weight: 600; letter-spacing: 0.04em; font-size: 12px; }
+    .lbl.rwy { font-weight: 700; font-size: 13px; }
+    .lbl.water { color: #b9dcf2; font-style: italic; }
+    .lbl.place { color: #e6e2d4; }
+    .lbl.road { color: #1b1b1b; background: rgba(240, 240, 232, 0.88); border-radius: 3px; padding: 2px 4px; font-size: 10px; font-weight: 600; text-shadow: none; }
+    .lbl.obst { color: #ffb0a6; }
+
+    .glass {
+      background: rgba(10, 14, 24, 0.66); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px;
+    }
+    #panel { position: fixed; top: 10px; left: 10px; width: 262px; max-width: calc(100vw - 20px); font-size: 12.5px; color: #ccc; }
+    #panel-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; }
+    #panel-head b { color: #fff; letter-spacing: 0.03em; }
+    #panel-head span { color: #8a93a0; }
+    #back-link { color: #8a93a0; text-decoration: none; font-size: 14px; }
+    #back-link:hover { color: #fff; }
+    #panel-toggle { margin-left: auto; background: none; border: 0; color: #8a93a0; font-size: 15px; cursor: pointer; padding: 0 2px; }
+    #panel-body { padding: 2px 10px 9px; }
+    #panel.closed #panel-body { display: none; }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .row .k { width: 40px; color: #7b8494; font-size: 11px; }
+    .chip {
+      background: rgba(255, 255, 255, 0.06); color: #c8ccd2; border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 5px; padding: 3px 7px; font: inherit; font-size: 11.5px; cursor: pointer;
+    }
+    .chip:hover { background: rgba(255, 255, 255, 0.13); }
+    .chip.on { background: #2a5fa8; border-color: #4a9eff; color: #fff; }
+    .row a { color: #7fb6ff; text-decoration: none; font-size: 11.5px; margin-left: 2px; }
+    #speed { width: 110px; accent-color: #4a9eff; }
+    #speed-label { color: #9ab; font-variant-numeric: tabular-nums; min-width: 2.6em; }
+
+    #hud { position: fixed; left: 10px; bottom: 10px; padding: 7px 10px; font-size: 12px; color: #c8ccd2; max-width: calc(100vw - 110px); }
+    #hud div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    #hud div + div { margin-top: 3px; }
+    #hud-ac { color: #fff; }
+    #hud-pat, #hud-wx { color: #9aa3b0; font-size: 11.5px; }
+    .papi i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 3px; background: #444; vertical-align: -0.5px; }
+    .key { display: inline-block; width: 9px; height: 3px; border-radius: 2px; vertical-align: 3px; margin: 0 3px 0 6px; }
+
+    #compass { position: fixed; right: 12px; bottom: 34px; width: 68px; height: 68px; pointer-events: none; }
+    #credit { position: fixed; right: 12px; bottom: 10px; font-size: 10px; color: rgba(255, 255, 255, 0.5); text-shadow: 0 1px 2px #000; }
+    #credit a { color: inherit; }
+    #status { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #9aa3b0; font-size: 14px; background: #0a0e18; }
+    #status.done { display: none; }
+    #page-ver { display: none; }
+    @media (max-width: 560px) {
+      #panel { width: 236px; }
+      #hud { font-size: 11px; max-width: calc(100vw - 96px); bottom: 24px; }
+      #hud div { white-space: normal; }
+      #credit { bottom: 6px; font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="labels"></div>
+
+  <div id="panel" class="glass">
+    <div id="panel-head">
+      <a id="back-link" href="/" title="jesselevine.net">←</a>
+      <b>KANP</b><span>Lee · Annapolis</span>
+      <button id="panel-toggle" title="controls">≡</button>
+    </div>
+    <div id="panel-body">
+      <div class="row"><span class="k">RWY</span>
+        <button class="chip" data-rwy="12">12</button><button class="chip" data-rwy="30">30</button>
+      </div>
+      <div class="row"><span class="k">view</span>
+        <button class="chip" data-view="orbit">orbit</button><button class="chip" data-view="chase">chase</button><button class="chip" data-view="cockpit">cockpit</button>
+      </div>
+      <div class="row"><span class="k">go</span>
+        <button class="chip" data-go="field">field</button><button class="chip" data-go="final">final</button><button class="chip" data-go="downwind">downwind</button><button class="chip" data-go="ramp">ramp</button><button class="chip" data-go="top">top</button>
+      </div>
+      <div class="row"><span class="k">show</span>
+        <button class="chip" data-tog="pattern">pattern</button><button class="chip" data-tog="trees">trees</button><button class="chip" data-tog="bldg">buildings</button><button class="chip" data-tog="labels">labels</button>
+      </div>
+      <div class="row"><span class="k">flown</span>
+        <button class="chip" data-tog="laps">laps</button><button class="chip" data-tog="arr">arrivals</button><button class="chip" data-tog="dep">departures</button>
+        <a href="patternwx.html">Pattern vs Weather →</a>
+      </div>
+      <div class="row"><span class="k">speed</span>
+        <input id="speed" type="range" min="0" max="16" step="1"><span id="speed-label"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud" class="glass">
+    <div id="hud-ac"></div>
+    <div id="hud-pat"></div>
+    <div id="hud-wx"></div>
+  </div>
+  <canvas id="compass" width="136" height="136"></canvas>
+  <div id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · USGS 3DEP · NLCD · FAA</div>
+  <div id="status">loading…</div>
+
+  <script src="js/site-config.js"></script>
+  <script src="js/field3d-gl.js?v=1"></script>
+  <script src="js/field3d-scene.js?v=1"></script>
+  <script src="js/field3d.js?v=1"></script>
+  <script data-goatcounter="https://jesselevine.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+  <script src="js/pagever.js?v=1" defer></script>
+</body>
+</html>
