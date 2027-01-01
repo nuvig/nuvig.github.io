@@ -108,14 +108,23 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   rewrite (™ → !!!, numbers → $N,000,000, keyword emoji). Originals are kept per text node and
   restored on toggle-off; a MutationObserver re-applies it to text the page writes later. Self-contained;
   **unlinked and `noindex`**.
-  **Party overlay (2026-12-23, commercial multi checkride at ERAU):** `<dialog id="party">`, opens on every
-  load, closes on the X or Esc, comes back from the top-left 🎉 button (`#partybtn`). Its CSS is scoped under
+  **Party overlay (2026-12-23, commercial multi checkride at ERAU):** `<dialog id="party">`, opens from the
+  top-left 🎉 button (`#partybtn`; it opened on every load until the New Year overlay took that slot), closes on the X or Esc. Its CSS is scoped under
   `#party`, its script is the second `<script>`, and MrBeast mode skips it. Two canvases (`.bg` sky + airplane,
   `.fg` particles) on one rAF loop that stops while closed. The twin is seen from behind so left/right match the
   levers: throttle, prop and mixture per engine plus rudder drive thrust, airspeed, slip ball and bank (`fly()`);
   engine out = feather the right prop, Vmc demo rolls below `VMC`. `FAD` = sliders, `BT` = buttons, `CH` =
   charms (all ten → finale), her name = eight notes and plays a tune (`TUNE`). All sound is WebAudio, silent until
   the first touch, mute next to the X. Under 1100 px the panel is tabbed. Honors `prefers-reduced-motion`.
+  **New Year overlay (2026-12-31):** `<dialog id="ny">`, opens on every load, closes on the X or Esc, comes back
+  from the 🎆 button (`#nybtn`). CSS scoped under `#ny`, script is the third `<script>`, MrBeast mode skips it.
+  `YEAR`/`T` = midnight on the viewer's clock. Before it: countdown, unlit heading, ball lowers over the last
+  60 s, big 10…1. At it (`celebrate()`): sign wipes 2026 → 2027, heading lights, shells, confetti, Auld Lang Syne
+  (`ALS`); a closed overlay opens itself. After it: every open runs a 1.4 s drop, then `celebrate()`.
+  `rehearse()` = 10 s drop from the button; before midnight it reverts to 2026 after 15 s and is disabled in the
+  last 75 s. Two canvases: `.sky` (static `back` layer + stars, bulb sign, ball, confetti, corks) and `.fx`
+  (fireworks, trails by `destination-out` fade). Tap or drag the sky = a shell there. `RES` = resolutions
+  (keep / break / never / locked). WebAudio, silent until the first touch. Honors `prefers-reduced-motion`.
 - `hunter.html` — logbook map for Hunter, a friend (Christmas 2026). Self-contained, `noindex, nofollow`,
   unlinked, not in the sitemap. Vendored Leaflet + `site-config.js` (CARTO key) + `data/hunter/hunter.bin`.
   **Riddle lock (2026-12-23):** the log is encrypted (AES-GCM; the data key is wrapped once per accepted
