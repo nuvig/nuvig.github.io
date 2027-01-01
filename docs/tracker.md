@@ -328,6 +328,51 @@ docstring.
   toward the runway vs 0.75 nm pushing off it; median downwind 1,040 ft MSL (middle half 970–1,100);
   final GS 71 kt with 4+ kt tailwind vs 66 kt light; ops −39% vs usual at 11–15 kt, −93% in rain.
 
+### KANP in 3D (field3d.html)
+
+**Unlinked** (no `tools.html` card, no sitemap entry, `noindex` — to promote, drop the meta and add
+both). The field, the ground around it and the traffic pattern as a 3-D model. Raw WebGL2, no
+libraries: `js/field3d-gl.js` (mat4, shaders, mesh/VAO helpers, shadow target, ear-clip
+triangulator), `js/field3d-scene.js` (geometry from the data file), `js/field3d.js` (pattern, flown
+tracks, METAR, camera, UI). Full-viewport canvas; `main.css` for the vars only.
+
+- **Data:** `data/field3d/scene.json` (~1.1 MB, committed) from `scripts/build_field3d.py` (stdlib;
+  downloads cached in `%TEMP%/field3d-cache`, delete to refresh). An 8 km box about
+  `SITE.tracker` field point at 20 m: elevation (AWS Terrain Tiles terrarium z14 = USGS 3DEP),
+  tree canopy % (MRLC WMS, NLCD 2021), OSM roads / land use / water / buildings (extruded inside
+  1.3 km, boxes beyond) / taxiways / apron / piers / masts / place names, and the FAA NASR runway
+  ends (coordinates, elevations, displaced thresholds, PAPI side and angle, markings, obstruction
+  remarks) typed into `AIRPORT` in the script. Re-run after a NASR cycle changes any of those.
+  Frame: x east, y north, z up MSL, metres about the field point — the same origin as
+  patternwx's `tracks.json`.
+- **Scene:** the DEM is flattened onto the runway plane and blended out; water = DEM ≤ 0 ∪ OSM.
+  Ground is two painted canvases (8 km wide, ±700 m detail), the runway its own strip with painted
+  markings (numbers, displaced-threshold arrows and bar, threshold stripes on 30, centreline).
+  Trees are instanced from the canopy grid (crown + trunk near, domes far), masked off pavement,
+  water, buildings and roads. One static shadow map, re-cast when trees / buildings toggle.
+  `?lite=1` (auto on small screens) cuts tree count, shadow size and pixel ratio; `?lite=0` forces full.
+- **Pattern:** always left traffic, from `SITE.tracker.runway`. Rectangular circuit with 330 m
+  turns; climb 500 ft/nm to **TPA 1,000 ft MSL** (nominal — the FAA publishes none); final on
+  `papiDeg` to an aim point 60 m past the displaced threshold. Downwind offset, final length and
+  upwind length are the **medians of the laps flown** on that runway in `tracks.json` (`dw`, `fin`,
+  `ext`; needs ≥ 20 laps, else 0.7 / 0.85 / 1.25 nm) — the HUD says which. Dashed 45° entry to
+  midfield downwind. The aircraft flies the circuit as a full stop and re-departs (no touch-and-gos).
+- **Flown:** `tracks.json` + `patternwx.json` from the `patternwx-data` branch — laps / arrivals /
+  departures per runway (blue 12, orange 30, as patternwx's map). Altitude = PA + (A − 29.92) × 1000
+  with the hour's KNAK altimeter. A fix with no altitude is interpolated when flight brackets it,
+  kept on the ground within 450 m of the runway, and breaks the line anywhere else.
+- **METAR:** KNAK via `api.weather.gov/stations/KNAK/observations?limit=4` (newest with a
+  `rawMessage`); wind picks the runway until a runway chip is pressed; wind arrow on the compass.
+- **Camera:** orbit (drag, right-drag / two-finger pan, wheel / pinch), chase, cockpit; `go` chips
+  fly to field / final / downwind / ramp / top. UI state in `localStorage` `field3d_ui`.
+- **Approximate, not surveyed:** PAPI unit position (abeam 75 m past the threshold, FAA-listed
+  side), runway lights, aim point, building heights without an OSM height tag, tree placement.
+- **FAA vs `SITE`:** NASR lists RWY 12's PAPI at 5.75° and RWY 30's at 4.25°; the page draws
+  `SITE.tracker.runway.papiDeg` (4.25 both). `scene.json` carries the FAA figure per end
+  (`airport.ends[].papi_deg`).
+- `window.F3D_DEBUG` (T, pattern, flown, metar, cam, ui, `go()`, `setRunway()`, `setView()`,
+  `counts()`) for headless checks. Headless Edge reports an 800×600 screen, so pass `?lite=0`.
+
 ## Data flow (tracker)
 
 Pi is the sole pipeline: `collector.py` polls the public ADS-B feeds every 3 s → SQLite

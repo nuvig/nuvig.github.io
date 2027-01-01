@@ -116,6 +116,10 @@ into the repo on a schedule.
 - `storms.html` — Storm Log: every precipitation event in the archive, ranked.
 - `afd.html` — LWX Discussions: the archived forecast discussions as a corpus.
 - `sky2.html`, `wxai.html`, `terps.html` — successors and drafts.
+- `field3d.html` — KANP in 3D: the field, the ground around it and the
+  left-traffic pattern as a WebGL2 model, with the circuits actually flown.
+  `data/field3d/scene.json` from `scripts/build_field3d.py` (OSM, USGS 3DEP,
+  NLCD canopy, FAA runway data).
 - `fireworks.html`, `glow.html`, `watercycle.html`, `slime.html`,
   `bubbles.html`, `fugue.html`, `mural.html`, `zoey.html`, `kristina.html`, `celebrate.html`, `hunter.html` — toys and personal
   pages, self-contained.
