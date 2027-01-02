@@ -121,7 +121,7 @@ into the repo on a schedule.
   `data/field3d/scene.json` from `scripts/build_field3d.py` (OSM, USGS 3DEP,
   NLCD canopy, FAA runway data).
 - `fireworks.html`, `glow.html`, `watercycle.html`, `slime.html`,
-  `bubbles.html`, `fugue.html`, `mural.html`, `zoey.html`, `kristina.html`, `celebrate.html`, `hunter.html`, `me.html` — toys and personal
+  `bubbles.html`, `fugue.html`, `mural.html`, `zoey.html`, `kristina.html`, `celebrate.html`, `hunter.html` — toys and personal
   pages, self-contained.
 - `design.html` — Design Specimens: a split-flap board over eight interactive
   design studies (variable type, OKLCH color, easing curves, an attitude
@@ -200,7 +200,6 @@ Built by script, committed, never hand-edited.
 | `data/wx3d/terrain*.json` | `scripts/build_wx3d_terrain.py` | only to re-site |
 | `data/sfra/asrs.json` | `scripts/build_sfra_reports.py` from ASRS CSV exports | by hand |
 | `data/zoey.json` | `scripts/build_zoey.py` | when photos change |
-| `data/me/*.png`, `data/me/sheets.json` | `scripts/build_me.py` from AWS Terrain Tiles | only to change the chart bounds |
 | `data/radar.json` | `scripts/build_radar.py` from three public GitHub mirrors (atc-radar, danielway/nexrad, pyart) | by hand |
 
 ## Development
