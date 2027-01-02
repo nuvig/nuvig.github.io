@@ -80,6 +80,22 @@ Moved verbatim from CLAUDE.md. Sibling docs are in `docs/`; "above"/"below" refe
   the photos *and* the regenerated JSON; the manifest shape is shared between the script and the
   page — change them together. **Unlinked** (indexable, no `noindex`); the manifest is currently
   empty and the page shows its own how-to.
+- `me.html` — Jesse as a sectional chart (2027-01-02): three chart sheets (Vermont / New
+  Hampshire, Colorado, Maryland) on a dark desk, one course line CON → APA → ANP (blue learning,
+  amber ring at ANP for teaching), a boxed note off ANP (Zoey, piano, swim) and a magnifier over
+  Lee with left-traffic laps on both runways and an airplane flying one. Self-contained: one
+  inline SVG (`viewBox` 1000 × 2270), no libraries. The terrain is real —
+  `python scripts/build_me.py` (stdlib; tiles cached in the temp dir under `me-cache/`) crops
+  AWS Terrain Tiles into `data/me/{vt,co,md,anp}.png` (R, G = metres + 32768, B = water cover)
+  plus `data/me/sheets.json` (bounds), and the page shades them itself on a canvas (sectional
+  hypsometric tints, hillshade, contours, shoreline) before placing each as an `<image>` in its
+  sheet group. Everything drawn on top comes from the tables at the head of the script
+  (`SHEETS`, `AIRPORTS`, `TOWNS`, `RINGS`, `HOME`); lat/lon → sheet goes through `projector()`
+  (Web Mercator, same as the build — change bounds in `build_me.py` and rerun, never in the
+  page). Airport data is FAA via ourairports, hand-kept. The Mode C veil and the SFRA are true
+  30 NM circles; Class B is not drawn. The three glyphs sit in a boxed note with a leader to ANP
+  rather than on the map, so they pin nothing to a place. Honours `prefers-reduced-motion`.
+  **Unlinked and `noindex`**; not in `sitemap.xml` or `tools.html`.
 - `kristina.html` — single-screen personal page: breathing orb with an in/out cue on an 8 s
   cycle, a status line, and an "is he done yet?" button that cycles through no. ™ is the running
   joke — on every line, a floating ™ field behind the page, a burst per click. A second

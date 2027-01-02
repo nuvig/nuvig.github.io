@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jesse Levine — Sectional</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <!-- Self-contained page (like zoey/hunter): no shared CSS/JS. Elevation
+       sheets live in data/me/, built by scripts/build_me.py; the page
+       shades them on a canvas and draws everything else as SVG. -->
+  <style>
+    * { box-sizing: border-box; }
+    :root { --desk: #15171b; --ink: #ece6d6; --soft: #8d8a80; --learn: #1f62d6; --teach: #f08c00; --mag: #a3227a; }
+    html, body { margin: 0; }
+    body {
+      background: radial-gradient(120% 70% at 50% 0%, #22252b 0%, var(--desk) 60%) fixed var(--desk);
+      color: var(--ink);
+      font-family: 'Helvetica Neue', Arial, system-ui, sans-serif;
+    }
+    #back-link { position: absolute; top: 12px; left: 14px; color: var(--soft); font-size: 13px; text-decoration: none; z-index: 2; }
+    #back-link:hover { color: var(--ink); }
+    main { max-width: 860px; margin: 0 auto; padding: 34px 10px 60px; }
+    #poster { display: block; width: 100%; height: auto; }
+    #poster text { font-family: 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif; }
+    .thread { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .draw { transition: stroke-dashoffset var(--t, 2s) ease-in-out var(--d, 0s); }
+    @media (prefers-reduced-motion: reduce) { .draw { transition: none; } #plane { display: none; } }
+  </style>
+</head>
+<body>
+  <a id="back-link" href="/">← jesselevine.net</a>
+  <main>
+    <svg id="poster" viewBox="0 0 1000 2270" role="img"
+         aria-label="Three aeronautical chart sheets — Vermont and New Hampshire, Colorado, Maryland — joined by one course line from Concord to Centennial to Lee Airport">
+      <defs>
+        <filter id="lift" x="-10%" y="-10%" width="120%" height="125%">
+          <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".55"/>
+        </filter>
+        <linearGradient id="fold" x1="0" x2="1">
+          <stop offset="0" stop-color="#000" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#000" stop-opacity=".16"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity=".22"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="foldh" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#000" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#000" stop-opacity=".14"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity=".2"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="glass" cx=".35" cy=".28" r=".9">
+          <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+          <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".18"/>
+        </radialGradient>
+        <linearGradient id="grip" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#4a4036"/><stop offset=".5" stop-color="#2b251f"/><stop offset="1" stop-color="#17130f"/>
+        </linearGradient>
+        <clipPath id="lens"><circle r="185"/></clipPath>
+      </defs>
+
+      <text x="500" y="78" text-anchor="middle" font-size="82" font-weight="700" letter-spacing="10" fill="#ece6d6">JESSE LEVINE</text>
+      <text x="500" y="120" text-anchor="middle" font-size="25" letter-spacing="9" fill="#b9b3a3">SECTIONAL AERONAUTICAL CHART</text>
+      <text x="500" y="154" text-anchor="middle" font-size="19" letter-spacing="4" fill="#7d7a71">CFI · INSTRUMENT · MEI · IGI · GOLD SEAL</text>
+
+      <g id="sheets"></g>
+      <g id="threads"></g>
+      <g id="loupe"></g>
+      <g id="legend" font-size="27" fill="#ece6d6">
+        <path d="M600 1968H670" stroke="#1f62d6" stroke-width="7" stroke-linecap="round"/>
+        <text x="698" y="1977">learning <tspan fill="#8d8a80" font-size="21" dx="6">CON → APA</tspan></text>
+        <path d="M600 2022H670" stroke="#f08c00" stroke-width="7" stroke-linecap="round"/>
+        <text x="698" y="2031">teaching <tspan fill="#8d8a80" font-size="21" dx="6">ANP</tspan></text>
+        <use href="#g-paw" transform="translate(635 2080) scale(.8)"/>
+        <text x="698" y="2087">Zoey</text>
+        <use href="#g-piano" transform="translate(635 2132) scale(.8)"/>
+        <text x="698" y="2141">piano</text>
+        <use href="#g-swim" transform="translate(635 2188) scale(.8)"/>
+        <text x="698" y="2195">swim</text>
+      </g>
+    </svg>
+
+  </main>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="g-paw" fill="#a3227a">
+        <path d="M0 -3c7 0 14 7 14 13 0 5-4 7-8 6-2-.5-4-1.5-6-1.5s-4 1-6 1.5c-4 1-8-1-8-6 0-6 7-13 14-13z"/>
+        <ellipse cx="-13.5" cy="-6" rx="4.3" ry="6" transform="rotate(-24 -13.5 -6)"/>
+        <ellipse cx="-5" cy="-14" rx="4.4" ry="6.3" transform="rotate(-8 -5 -14)"/>
+        <ellipse cx="5" cy="-14" rx="4.4" ry="6.3" transform="rotate(8 5 -14)"/>
+        <ellipse cx="13.5" cy="-6" rx="4.3" ry="6" transform="rotate(24 13.5 -6)"/>
+      </g>
+      <g id="g-piano">
+        <rect x="-21" y="-14" width="42" height="28" rx="2.5" fill="#fffdf6" stroke="#a3227a" stroke-width="2.6"/>
+        <path d="M-12.6 -14V14M-4.2 -14V14M4.2 -14V14M12.6 -14V14" stroke="#a3227a" stroke-width="1.5"/>
+        <path d="M-15.4 -14h5.6v16h-5.6zM-7 -14h5.6v16H-7zM9.8 -14h5.6v16H9.8z" fill="#a3227a"/>
+      </g>
+      <g id="g-swim" fill="none" stroke="#a3227a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10" cy="-7" r="4.2" fill="#a3227a" stroke="none"/>
+        <path d="M-17 -1 -6 -10 2 -3"/>
+        <path d="M-21 4c3.5-3 7-3 10.5 0s7 3 10.5 0 7-3 10.5 0 7 3 10.5 0"/>
+        <path d="M-21 12c3.5-3 7-3 10.5 0s7 3 10.5 0 7-3 10.5 0 7 3 10.5 0"/>
+      </g>
+    </defs>
+  </svg>
+
+<script>
+(() => {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const SW = 800;                       // sheet width, poster units
+  const MAG = '#a3227a', BLU = '#1c4f9e', LEARN = '#1f62d6', TEACH = '#f08c00', INK = '#3b3a36';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Sheet placement on the poster (centre, rotation) and relief settings:
+  // z = hillshade exaggeration, ci = contour interval ft.
+  const SHEETS = [
+    { id: 'vt', cx: 420, cy: 474, rot: -2.2, z: 2.1, ci: 500 },
+    { id: 'co', cx: 580, cy: 1034, rot: 1.8, z: 1.5, ci: 500 },
+    { id: 'md', cx: 440, cy: 1594, rot: -1.2, z: 7, ci: 500 },
+  ];
+  const LOUPE = { cx: 318, cy: 1985, r: 185, z: 2.6, ci: 50 };
+
+  // Airports. rw = runway ends [lat, lon, lat, lon]; big = longest hard
+  // runway over 8,069 ft, drawn as its runway pattern with no circle.
+  // FAA data via ourairports (2026-12).
+  const AIRPORTS = {
+    vt: [
+      { id: 'CON', name: 'CONCORD', lat: 43.2027, lon: -71.5023, data: '342 L 60 122.7', lab: [-32, -20, 'end'], key: 1,
+        rw: [[43.2082, -71.5077, 43.1932, -71.4982], [43.2077, -71.5069, 43.2054, -71.4953]] },
+    ],
+    co: [
+      { id: 'APA', name: 'CENTENNIAL', lat: 39.5701, lon: -104.8490, twr: 1, big: 1, key: 1,
+        data: ['CT - 118.9  ATIS 120.3', '5885 L 100 122.95'], lab: [22, 30, 'start'],
+        rw: [[39.584144, -104.851473, 39.556702, -104.849998], [39.578986, -104.853719, 39.559799, -104.852997],
+             [39.572899, -104.848, 39.568183, -104.832317]] },
+      { id: 'DEN', name: 'DENVER INTL', lat: 39.8600, lon: -104.6738, twr: 1, big: 1,
+        data: ['CT - 124.3  ATIS 125.6', '5431 L 160'], lab: [-34, -62, 'start'],
+        rw: [[39.840945, -104.726656, 39.840698, -104.683998], [39.877556, -104.66223, 39.877244, -104.619486],
+             [39.896999, -104.686996, 39.864101, -104.686996], [39.895802, -104.695999, 39.851887, -104.696588],
+             [39.864952, -104.641304, 39.83202, -104.64171], [39.861198, -104.660004, 39.828313, -104.660551]] },
+    ],
+    md: [
+      { id: 'ANP', name: 'LEE', lat: 38.9429, lon: -76.5684, data: '34 L 25 122.9', lab: [-30, 0, 'end'], key: 1,
+        rw: [[38.943901, -76.572601, 38.941799, -76.564201]] },
+      { id: 'BWI', lat: 39.1754, lon: -76.6683, twr: 1, minor: 1, hdg: [105, 152], lab: [17, 6, 'start'] },
+      { id: 'DCA', lat: 38.8521, lon: -77.0377, twr: 1, minor: 1, hdg: [8, 150], lab: [17, 6, 'start'] },
+      { id: 'ESN', lat: 38.8042, lon: -76.0690, twr: 1, minor: 1, hdg: [31, 138], lab: [17, 6, 'start'] },
+    ],
+  };
+  const TOWNS = {
+    vt: [['RUTLAND', 43.611, -72.973, 1], ['LEBANON', 43.642, -72.252, 1], ['LACONIA', 43.528, -71.470, 1]],
+    co: [['DENVER', 39.739, -104.990, 2], ['BOULDER', 40.015, -105.270, 1]],
+    md: [['WASHINGTON', 38.895, -77.036, 2], ['BALTIMORE', 39.290, -76.612, 2], ['ANNAPOLIS', 38.978, -76.492, 1, 44, 9]],
+  };
+  const STATES = {
+    vt: [['VERMONT', 43.88, -72.78], ['NEW HAMPSHIRE', 43.88, -71.78]],
+    co: [['COLORADO', 39.30, -104.56]],
+    md: [['MARYLAND', 39.19, -77.02]],
+  };
+  const WATERS = {
+    vt: [['Lake Winnipesaukee', 43.745, -71.66, 0], ['Connecticut R', 43.40, -72.44, -78]],
+    co: [],
+    md: [['CHESAPEAKE', 39.105, -76.33, 0], ['BAY', 39.065, -76.33, 0]],
+  };
+  // Circles of airspace, nm radius around a point.
+  const RINGS = {
+    co: [{ lat: 39.8600, lon: -104.6738, nm: 30, kind: 'veil', label: 'MODE C  30 NM', at: 222, off: -17 }],
+    md: [{ lat: 38.8595, lon: -77.0364, nm: 30, kind: 'sfra', label: 'DC SFRA', at: 118, off: -22 }],
+  };
+  // Boxed note tied to ANP by a leader, the way a sectional boxes an
+  // airport's frequencies: x, y = box corner in sheet units.
+  const HOME = { x: 578, y: 452, cell: 64, h: 76, items: [['paw', 'ZOEY'], ['piano', 'PIANO'], ['swim', 'SWIM']] };
+
+  const el = (tag, attrs, parent, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+  function projector(m, w) {
+    const h = w * m.h / m.w, yN = mercY(m.north), yS = mercY(m.south);
+    const f = (lat, lon) => [(lon - m.west) / (m.east - m.west) * w, (yN - mercY(lat)) / (yN - yS) * h];
+    f.w = w; f.h = h;
+    f.nm = w / ((m.east - m.west) * 60 * Math.cos((m.north + m.south) * Math.PI / 360));   // units per nm
+    return f;
+  }
+
+  // ------------------------------------------------------------- relief
+  // Sectional hypsometric tints, by elevation in feet.
+  const TINT = [[1000, 0xcfe0b3], [2000, 0xdfe8c0], [3000, 0xeef0cb], [5000, 0xf6eaba], [7000, 0xf3dc9f],
+                [9000, 0xecc684], [12000, 0xdfa96b], [1e9, 0xcf8f58]];
+  const WATER = [0xbc, 0xdc, 0xee], SHORE = [0x5a, 0x8d, 0xb8], CONT = [0x9b, 0x6e, 0x45];
+
+  function loadImage(src) {
+    return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  }
+  async function relief(id, m, ow, z, ci) {
+    const img = await loadImage('data/me/' + id + '.png');
+    const c0 = document.createElement('canvas');
+    c0.width = m.w; c0.height = m.h;
+    const g0 = c0.getContext('2d', { willReadFrequently: true });
+    g0.drawImage(img, 0, 0);
+    const src = g0.getImageData(0, 0, m.w, m.h).data;
+    const oh = Math.round(ow * m.h / m.w), n = ow * oh;
+    const E = new Float32Array(n), Wt = new Float32Array(n);
+    const sx = (m.w - 1) / (ow - 1), sy = (m.h - 1) / (oh - 1);
+    for (let y = 0; y < oh; y++) {
+      const fy = y * sy, y0 = Math.min(m.h - 2, fy | 0), v = fy - y0;
+      for (let x = 0; x < ow; x++) {
+        const fx = x * sx, x0 = Math.min(m.w - 2, fx | 0), u = fx - x0;
+        const a = (y0 * m.w + x0) * 4, b = a + 4, c = a + m.w * 4, d = c + 4;
+        const w00 = (1 - u) * (1 - v), w10 = u * (1 - v), w01 = (1 - u) * v, w11 = u * v;
+        E[y * ow + x] = (((src[a] << 8 | src[a + 1]) * w00 + (src[b] << 8 | src[b + 1]) * w10
+                       + (src[c] << 8 | src[c + 1]) * w01 + (src[d] << 8 | src[d + 1]) * w11) - 32768) * 3.28084;
+        Wt[y * ow + x] = (src[a + 2] * w00 + src[b + 2] * w10 + src[c + 2] * w01 + src[d + 2] * w11) / 255;
+      }
+    }
+    const ftPerPx = (m.east - m.west) * 60 * Math.cos((m.north + m.south) * Math.PI / 360) * 6076.12 / ow;
+    const k = z / (2 * ftPerPx);
+    const c1 = document.createElement('canvas');
+    c1.width = ow; c1.height = oh;
+    const g1 = c1.getContext('2d');
+    const out = g1.createImageData(ow, oh), px = out.data;
+    let seed = 1234567;
+    for (let y = 0; y < oh; y++) {
+      const ym = y > 0 ? y - 1 : y, yp = y < oh - 1 ? y + 1 : y;
+      for (let x = 0; x < ow; x++) {
+        const i = y * ow + x, xm = x > 0 ? x - 1 : x, xp = x < ow - 1 ? x + 1 : x;
+        const e = E[i];
+        let t = 0;
+        while (e >= TINT[t][0]) t++;
+        const col = TINT[t][1];
+        let r = col >> 16, g = col >> 8 & 255, b = col & 255;
+        // Hillshade, light from the north-west.
+        const dx = (E[y * ow + xp] - E[y * ow + xm]) * k, dy = (E[yp * ow + x] - E[ym * ow + x]) * k;
+        const sh = (dx * 0.5 + dy * 0.5 + 0.7071) / Math.sqrt(dx * dx + dy * dy + 1);
+        const mul = Math.max(0.5, Math.min(1.12, 1 + (sh - 0.7071) * 1.05));
+        r *= mul; g *= mul; b *= mul;
+        // Contours.
+        const band = Math.floor(e / ci);
+        if (band !== Math.floor(E[y * ow + xp] / ci) || band !== Math.floor(E[yp * ow + x] / ci)) {
+          r += (CONT[0] - r) * 0.42; g += (CONT[1] - g) * 0.42; b += (CONT[2] - b) * 0.42;
+        }
+        // Water, with a darker shoreline.
+        const w = Wt[i];
+        if (w > 0.02) {
+          const a = w <= 0.3 ? 0 : w >= 0.6 ? 1 : (w - 0.3) / 0.3;
+          r += (WATER[0] - r) * a; g += (WATER[1] - g) * a; b += (WATER[2] - b) * a;
+          const s = 1 - Math.min(1, Math.abs(w - 0.45) / 0.2);
+          if (s > 0) { r += (SHORE[0] - r) * s * 0.8; g += (SHORE[1] - g) * s * 0.8; b += (SHORE[2] - b) * s * 0.8; }
+        }
+        // Paper grain.
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        const gr = (seed / 0x7fffffff - 0.5) * 9;
+        const o = i * 4;
+        px[o] = r + gr; px[o + 1] = g + gr; px[o + 2] = b + gr; px[o + 3] = 255;
+      }
+    }
+    g1.putImageData(out, 0, 0);
+    const blob = await new Promise(ok => c1.toBlob(ok, 'image/jpeg', 0.9));
+    return URL.createObjectURL(blob);
+  }
+
+  // ------------------------------------------------------------- sheets
+  const label = (g, x, y, text, size, attrs) => el('text', Object.assign({
+    x, y, 'font-size': size, fill: INK, stroke: '#f6f0dc', 'stroke-width': size * 0.22, 'stroke-linejoin': 'round',
+    'paint-order': 'stroke', 'stroke-opacity': 0.75 }, attrs || {}), g, text);
+
+  function drawAirport(g, P, a) {
+    const [x, y] = P(a.lat, a.lon), col = a.twr ? BLU : MAG;
+    if (a.big) {
+      for (const r of a.rw) {
+        const p = P(r[0], r[1]), q = P(r[2], r[3]);
+        el('path', { d: `M${p[0]} ${p[1]}L${q[0]} ${q[1]}`, stroke: col, 'stroke-width': 4.6, 'stroke-linecap': 'square' }, g);
+      }
+      for (const r of a.rw) {
+        const p = P(r[0], r[1]), q = P(r[2], r[3]);
+        el('path', { d: `M${p[0]} ${p[1]}L${q[0]} ${q[1]}`, stroke: '#fbf6e6', 'stroke-width': 1.7 }, g);
+      }
+    } else {
+      const R = a.minor ? 9.5 : 13.5;
+      el('circle', { cx: x, cy: y, r: R, fill: col }, g);
+      const bars = a.rw ? a.rw.map(r => { const p = P(r[0], r[1]), q = P(r[2], r[3]); return Math.atan2(q[0] - p[0], p[1] - q[1]); })
+                        : a.hdg.map(h => h * Math.PI / 180);
+      for (const h of bars) {
+        const ux = Math.sin(h) * R * 0.74, uy = -Math.cos(h) * R * 0.74;
+        el('path', { d: `M${x - ux} ${y - uy}L${x + ux} ${y + uy}`, stroke: '#fbf6e6', 'stroke-width': a.minor ? 2.4 : 3.4 }, g);
+      }
+    }
+    const [lx, ly, anchor] = a.lab;
+    if (a.minor) { label(g, x + lx, y + ly, a.id, 17, { fill: col, 'text-anchor': anchor, 'font-weight': 700 }); return; }
+    label(g, x + lx, y + ly, a.name + ' (' + a.id + ')', 23, { fill: col, 'text-anchor': anchor, 'font-weight': 700 });
+    [].concat(a.data).forEach((d, i) =>
+      label(g, x + lx, y + ly + 19 + i * 17, d, 15.5, { fill: col, 'text-anchor': anchor }));
+  }
+
+  function drawSheet(s, m) {
+    const P = projector(m, SW), SH = P.h;
+    s.P = P; s.h = SH;
+    const g = el('g', { transform: `translate(${s.cx} ${s.cy}) rotate(${s.rot}) translate(${-SW / 2} ${-SH / 2})` },
+                 document.getElementById('sheets'));
+    el('rect', { width: SW, height: SH, fill: '#e9e2c8', filter: 'url(#lift)' }, g);
+    s.img = el('image', { width: SW, height: SH, preserveAspectRatio: 'none' }, g);
+    // Graticule every 30'.
+    const gr = el('g', { stroke: '#4a463c', 'stroke-width': 0.8, 'stroke-opacity': 0.55, fill: 'none' }, g);
+    for (let lon = Math.ceil(m.west * 2) / 2; lon < m.east; lon += 0.5) {
+      const x = P(m.north, lon)[0];
+      if (x < 30 || x > SW - 30) continue;
+      el('path', { d: `M${x} 0V${SH}` }, gr);
+      const d = Math.abs(lon), mm = Math.round((d - Math.floor(d)) * 60);
+      label(g, x + 4, SH - 8, Math.floor(d) + '°' + (mm ? mm + "'" : "00'"), 12, { fill: '#4a463c' });
+    }
+    for (let lat = Math.ceil(m.south * 2) / 2; lat < m.north; lat += 0.5) {
+      const y = P(lat, m.west)[1];
+      if (y < 30 || y > SH - 30) continue;
+      el('path', { d: `M0 ${y}H${SW}` }, gr);
+      const mm = Math.round((lat - Math.floor(lat)) * 60);
+      label(g, 6, y - 5, Math.floor(lat) + '°' + (mm ? mm + "'" : "00'"), 12, { fill: '#4a463c' });
+    }
+    for (const [name, lat, lon] of STATES[s.id]) {
+      const [x, y] = P(lat, lon);
+      el('text', { x, y, 'font-size': 29, 'letter-spacing': 13, 'text-anchor': 'middle', fill: '#4b473d', 'fill-opacity': 0.62, 'font-weight': 700,
+                   stroke: '#f6f0dc', 'stroke-width': 5, 'stroke-opacity': 0.4, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g, name);
+    }
+    for (const [name, lat, lon, rot] of WATERS[s.id]) {
+      const [x, y] = P(lat, lon);
+      el('text', { x, y, 'font-size': 17, 'font-style': 'italic', 'letter-spacing': 2.5, 'text-anchor': 'middle', fill: '#2f6a9c',
+                   transform: `rotate(${rot} ${x} ${y})` }, g, name);
+    }
+    for (const r of RINGS[s.id] || []) {
+      const [x, y] = P(r.lat, r.lon), R = r.nm * P.nm;
+      const clip = el('clipPath', { id: 'clip-' + s.id }, g);
+      el('rect', { width: SW, height: SH }, clip);
+      const rg = el('g', { 'clip-path': `url(#clip-${s.id})`, fill: 'none' }, g);
+      if (r.kind === 'sfra') {
+        el('circle', { cx: x, cy: y, r: R, stroke: BLU, 'stroke-width': 2.2 }, rg);
+        el('circle', { cx: x, cy: y, r: R - 5, stroke: BLU, 'stroke-width': 8, 'stroke-dasharray': '1.6 7', 'stroke-opacity': 0.8 }, rg);
+      } else {
+        el('circle', { cx: x, cy: y, r: R, stroke: MAG, 'stroke-width': 1.6, 'stroke-opacity': 0.85 }, rg);
+      }
+      const a = r.at * Math.PI / 180, ro = R + (r.off || 13), lx = x + Math.sin(a) * ro, ly = y - Math.cos(a) * ro;
+      label(rg, lx, ly, r.label, 15, { fill: r.kind === 'sfra' ? BLU : MAG, 'text-anchor': 'middle', 'letter-spacing': 1.5,
+                                       transform: `rotate(${r.at > 90 && r.at < 270 ? r.at - 180 : r.at} ${lx} ${ly})` });
+    }
+    for (const [name, lat, lon, size, ox, oy] of TOWNS[s.id]) {
+      const [x, y] = P(lat, lon), R = [4, 6, 11][size];
+      el('ellipse', { cx: x, cy: y, rx: R * 1.25, ry: R, fill: '#f4e05e', stroke: '#5a554a', 'stroke-width': 0.7, 'fill-opacity': 0.9 }, g);
+      label(g, x + (ox || 0), y + (oy == null ? -R - 5 : oy), name, size === 2 ? 17 : 13.5, { 'text-anchor': 'middle', 'letter-spacing': 1 });
+    }
+    for (const a of AIRPORTS[s.id]) drawAirport(g, P, a);
+    if (s.id === 'md') {
+      const [ax, ay] = P(38.9429, -76.5684), H = HOME, bw = H.cell * H.items.length;
+      const dx = H.x - ax, dy = H.y + H.h / 2 - ay, dl = Math.hypot(dx, dy);
+      el('path', { d: `M${ax + dx / dl * 26} ${ay + dy / dl * 26}L${H.x} ${H.y + H.h / 2}`, stroke: MAG, 'stroke-width': 1.5 }, g);
+      el('rect', { x: H.x, y: H.y, width: bw, height: H.h, fill: '#fbf6e6', 'fill-opacity': 0.82, stroke: MAG, 'stroke-width': 1.8 }, g);
+      H.items.forEach(([glyph, name], i) => {
+        const cx = H.x + H.cell * (i + 0.5);
+        el('use', { href: '#g-' + glyph, transform: `translate(${cx} ${H.y + 29}) scale(.74)` }, g);
+        el('text', { x: cx, y: H.y + H.h - 9, 'font-size': 14.5, fill: MAG, 'text-anchor': 'middle', 'font-weight': 700, 'letter-spacing': 1.2 }, g, name);
+      });
+    }
+    // Fold creases and the neat line.
+    for (const f of [0.25, 0.5, 0.75]) el('rect', { x: SW * f - 7, y: 0, width: 14, height: SH, fill: 'url(#fold)', opacity: 0.55 }, g);
+    el('rect', { x: 0, y: SH / 2 - 7, width: SW, height: 14, fill: 'url(#foldh)', opacity: 0.55 }, g);
+    el('rect', { x: 0.75, y: 0.75, width: SW - 1.5, height: SH - 1.5, fill: 'none', stroke: '#3b3a36', 'stroke-width': 1.5, 'stroke-opacity': 0.6 }, g);
+    return s;
+  }
+  // Sheet coordinates -> poster coordinates.
+  function toPoster(s, x, y) {
+    const a = s.rot * Math.PI / 180, dx = x - SW / 2, dy = y - s.h / 2;
+    return [s.cx + dx * Math.cos(a) - dy * Math.sin(a), s.cy + dx * Math.sin(a) + dy * Math.cos(a)];
+  }
+
+  // ------------------------------------------------------------- thread
+  function drawThread(pts) {
+    const g = document.getElementById('threads'), R = [21, 27, 21];
+    // Each leg runs ring edge to ring edge, so the airports stay readable.
+    let d = '';
+    const legs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay);
+      const ux = (bx - ax) / L, uy = (by - ay) / L;
+      const p = [ax + ux * R[i], ay + uy * R[i]], q = [bx - ux * R[i + 1], by - uy * R[i + 1]];
+      d += `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+      legs.push([p, q, Math.atan2(uy, ux) * 180 / Math.PI]);
+    }
+    el('path', { d, class: 'thread', stroke: '#fbf6e6', 'stroke-width': 11, 'stroke-opacity': 0.7, 'stroke-linecap': 'butt' }, g);
+    const line = el('path', { d, class: 'thread draw', stroke: LEARN, 'stroke-width': 6, 'stroke-linecap': 'butt', pathLength: 100 }, g);
+    line.style.strokeDasharray = 100;
+    line.style.strokeDashoffset = reduce ? 0 : 100;
+    line.style.setProperty('--t', '2.6s');
+    for (const [p, q, a] of legs)
+      el('path', { d: 'M-9 -9L2 0L-9 9', class: 'thread', stroke: '#fbf6e6', 'stroke-width': 3.2,
+                   transform: `translate(${(p[0] + q[0]) / 2} ${(p[1] + q[1]) / 2}) rotate(${a})` }, g);
+    pts.forEach((p, i) => {
+      el('circle', { cx: p[0], cy: p[1], r: R[i] + 3.5, fill: 'none', stroke: '#fbf6e6', 'stroke-width': 2.5, 'stroke-opacity': 0.7 }, g);
+      el('circle', { cx: p[0], cy: p[1], r: R[i], fill: 'none', stroke: i === 2 ? TEACH : LEARN, 'stroke-width': 5 }, g);
+    });
+    return () => { line.style.strokeDashoffset = 0; };
+  }
+
+  // -------------------------------------------------------------- loupe
+  function drawLoupe(m, anp) {
+    const L = LOUPE, g = document.getElementById('loupe'), P = projector(m, L.r * 2);
+    // Callout cone from ANP on the sheet to the lens.
+    const th = Math.atan2(L.cy - anp[1], L.cx - anp[0]), dist = Math.hypot(L.cx - anp[0], L.cy - anp[1]);
+    const al = Math.asin((L.r + 6) / dist), t = Math.sqrt(dist * dist - (L.r + 6) * (L.r + 6));
+    const p1 = [anp[0] + t * Math.cos(th - al), anp[1] + t * Math.sin(th - al)];
+    const p2 = [anp[0] + t * Math.cos(th + al), anp[1] + t * Math.sin(th + al)];
+    el('path', { d: `M${anp[0]} ${anp[1]}L${p1[0]} ${p1[1]}L${p2[0]} ${p2[1]}Z`, fill: '#fff', 'fill-opacity': 0.1,
+                 stroke: '#2a2925', 'stroke-width': 1.3, 'stroke-opacity': 0.75, 'stroke-linejoin': 'round' }, g);
+    // Handle.
+    el('rect', { x: L.r + 4, y: -19, width: 196, height: 38, rx: 17, fill: 'url(#grip)', stroke: '#0c0a08', 'stroke-width': 1.5,
+                 transform: `translate(${L.cx} ${L.cy}) rotate(45)`, filter: 'url(#lift)' }, g);
+    el('circle', { cx: L.cx, cy: L.cy, r: L.r + 9, fill: '#0e0f11', filter: 'url(#lift)' }, g);
+    const lens = el('g', { transform: `translate(${L.cx} ${L.cy})`, 'clip-path': 'url(#lens)' }, g);
+    const img = el('image', { x: -L.r, y: -L.r, width: L.r * 2, height: L.r * 2, preserveAspectRatio: 'none' }, lens);
+    el('rect', { x: -L.r, y: -L.r, width: L.r * 2, height: L.r * 2, fill: '#dfe8c0', opacity: 0 }, lens);
+    const at = (lat, lon) => { const p = P(lat, lon); return [p[0] - L.r, p[1] - L.r]; };
+
+    // Traffic pattern laps: left traffic on both runways, drawn in nm about
+    // the runway midpoint, along the charted 107.5 / 287.5 true axis.
+    const a0 = at(38.943901, -76.572601), b0 = at(38.941799, -76.564201);
+    const mid = [(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2], half = 0.206, nm = P.nm;
+    const laps = el('g', { fill: 'none', stroke: TEACH, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lens);
+    let seed = 42;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const lapPath = (hdg, up, off, dn) => {
+      const h = hdg * Math.PI / 180, u = [Math.sin(h), -Math.cos(h)], l = [-Math.cos(h), -Math.sin(h)];
+      const pt = (along, left) => [mid[0] + (u[0] * along + l[0] * left) * nm, mid[1] + (u[1] * along + l[1] * left) * nm];
+      const c = [pt(half + up, 0), pt(half + up, off), pt(-half - dn, off), pt(-half - dn, 0)];
+      const r = 0.17, s = pt(-half, 0);
+      let d = `M${s[0].toFixed(1)} ${s[1].toFixed(1)}`;
+      const legs = [[half + up - r, 0], [half + up, r], [half + up, off - r], [half + up - r, off], [-half - dn + r, off],
+                    [-half - dn, off - r], [-half - dn, r], [-half - dn + r, 0]];
+      for (let i = 0; i < 4; i++) {
+        const p = pt(...legs[i * 2]), q = pt(...legs[i * 2 + 1]);
+        d += `L${p[0].toFixed(1)} ${p[1].toFixed(1)}Q${c[i][0].toFixed(1)} ${c[i][1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+      }
+      return d + `L${s[0].toFixed(1)} ${s[1].toFixed(1)}`;
+    };
+    const paths = [];
+    for (let i = 0; i < 18; i++) {
+      const hdg = i % 3 === 2 ? 107.5 : 287.5;
+      const p = el('path', { d: lapPath(hdg, 0.42 + rnd() * 0.42, 0.58 + rnd() * 0.36, 0.5 + rnd() * 0.5),
+                             'stroke-width': 1.9, 'stroke-opacity': 0.6, class: 'draw' }, laps);
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = len;
+      p.style.strokeDashoffset = reduce ? 0 : len;
+      p.style.setProperty('--t', '1.5s');
+      p.style.setProperty('--d', (2.5 + i * 0.28) + 's');
+      paths.push(p);
+    }
+    // Runway, with its piano keys.
+    const ang = Math.atan2(b0[1] - a0[1], b0[0] - a0[0]) * 180 / Math.PI, rl = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]);
+    const rw = el('g', { transform: `translate(${a0[0]} ${a0[1]}) rotate(${ang})` }, lens);
+    el('rect', { x: -1, y: -3.6, width: rl + 2, height: 7.2, fill: '#3a3b3d', stroke: '#fbf6e6', 'stroke-width': 0.8 }, rw);
+    for (const x0 of [1.2, rl - 5.2]) for (let k = 0; k < 4; k++)
+      el('rect', { x: x0, y: -2.7 + k * 1.5, width: 4, height: 0.9, fill: '#fbf6e6' }, rw);
+    el('path', { d: `M8 0H${rl - 8}`, stroke: '#fbf6e6', 'stroke-width': 0.6, 'stroke-dasharray': '2.4 2' }, rw);
+    label(lens, a0[0] - 7, a0[1] - 6, '12', 12, { 'text-anchor': 'end', 'font-weight': 700 });
+    label(lens, b0[0] + 7, b0[1] + 14, '30', 12, { 'font-weight': 700 });
+    // An airplane flying one lap.
+    if (!reduce) {
+      const plane = el('g', { id: 'plane' }, lens);
+      el('path', { d: 'M9 0C9 -1.3 6 -1.7 3.8 -1.7L3.2 -10H0.4L0.8 -1.6L-5.6 -0.9L-5.9 -4H-7.7L-7.5 0L-7.7 4H-5.9L-5.6 0.9L0.8 1.6L0.4 10H3.2L3.8 1.7C6 1.7 9 1.3 9 0Z',
+                   fill: '#1b1b1b', stroke: '#fbf6e6', 'stroke-width': 0.7, 'stroke-linejoin': 'round' }, plane);
+      const mo = el('animateMotion', { dur: '16s', repeatCount: 'indefinite', rotate: 'auto', begin: '3s' }, plane);
+      mo.setAttribute('path', paths[0].getAttribute('d'));
+    }
+    el('circle', { cx: L.cx, cy: L.cy, r: L.r, fill: 'url(#glass)', 'pointer-events': 'none' }, g);
+    el('circle', { cx: L.cx, cy: L.cy, r: L.r + 4.5, fill: 'none', stroke: '#2c2f35', 'stroke-width': 9 }, g);
+    el('circle', { cx: L.cx, cy: L.cy, r: L.r + 8, fill: 'none', stroke: '#6a6f78', 'stroke-width': 1.2, 'stroke-opacity': 0.8 }, g);
+    return { img, start: () => paths.forEach(p => { p.style.strokeDashoffset = 0; }) };
+  }
+
+  // --------------------------------------------------------------- main
+  async function main() {
+    const meta = await (await fetch('data/me/sheets.json')).json();
+    const sheets = SHEETS.map(s => drawSheet(s, meta[s.id]));
+    const key = s => { const a = AIRPORTS[s.id].find(a => a.key); return toPoster(s, ...s.P(a.lat, a.lon)); };
+    const pts = sheets.map(key);
+    const startThread = drawThread(pts);
+    const loupe = drawLoupe(meta.anp, pts[2]);
+    const ow = Math.min(1320, Math.round(SW * Math.max(1, Math.min(1.5, (window.devicePixelRatio || 1) * 0.75))));
+    for (const s of sheets) {
+      s.img.setAttribute('href', await relief(s.id, meta[s.id], ow, s.z, s.ci));
+      await new Promise(r => setTimeout(r, 0));
+    }
+    loupe.img.setAttribute('href', await relief('anp', meta.anp, 560, LOUPE.z, LOUPE.ci));
+    requestAnimationFrame(() => requestAnimationFrame(() => { startThread(); loupe.start(); }));
+  }
+  main();
+})();
+</script>
+</body>
+</html>
